@@ -7,9 +7,9 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара и ближайших станиц для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=quiet-streets">
+<link rel="stylesheet" href="style.css?v=shared-catalog">
 <script defer src="assets/leaflet.js"></script>
-<script defer src="app.js?v=quiet-streets"></script>
+<script defer src="app.js?v=shared-catalog"></script>
 </head>
 <body>
 <header class="top">
@@ -26,10 +26,11 @@
     <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
     <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Тихий маршрут до адреса</button>
     <div id="categories" class="categories" aria-label="Категории"></div>
+    <label class="locality-filter">Населённый пункт <select id="locality"><option value="">Все населённые пункты</option></select></label>
   </div>
   <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
   <div id="places" class="places"></div>
-  <div class="sidebar-footer"><span data-icon="info"></span> Оценки тишины приведены для примера.</div>
+  <div class="sidebar-footer"><span data-icon="info"></span> Точки без наблюдений отмечены как кандидаты.</div>
 </section>
 <section class="map-area" aria-label="Карта Краснодара и ближайших станиц">
   <div id="map"></div>
@@ -48,7 +49,7 @@
     <small>Тишина оценивается по типам дорог и дорожек OpenStreetMap.</small>
   </div>
   <div class="map-controls"><button id="locate" class="map-button" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
-  <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span></div>
+  <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span><span><i class="unverified"></i> Требует проверки</span></div>
   <div id="map-message" class="map-message" hidden></div>
 </section>
 </main>

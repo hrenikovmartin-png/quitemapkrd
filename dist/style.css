@@ -115,3 +115,9 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .address-option{background:#e8efdf;color:#30462b;padding:8px;border-radius:6px;text-align:left}
 .address-option:hover{background:#d7e5cd}
 .route-panel{max-height:calc(100% - 135px);overflow:auto}
+.locality-filter{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:13px}
+.locality-filter select{min-width:0;background:var(--panel);border:1px solid var(--stroke);border-radius:7px;padding:5px 7px}
+.pin.unverified{background:#e8ebdf;color:#405144;width:34px;margin-inline:auto}
+.legend .unverified{background:#b3bcae}
+.legend{flex-wrap:wrap}
+.source-link{color:var(--green);text-decoration:underline;text-underline-offset:3px}

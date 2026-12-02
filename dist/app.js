@@ -41,19 +41,7 @@ const routingApi = 'https://valhalla1.openstreetmap.de/';
 function inArea([lat, lng]) {
   return lat >= area.south && lat <= area.north && lng >= area.west && lng <= area.east;
 }
-const seed = [
-  ['kr-park','Парк Краснодар','Краснодар, ул. Разведчика Леонова','park',4.2,45.0414,39.0369,'Городской парк с прогулочными дорожками. В утренние часы обычно легче найти место для спокойного отдыха.'],
-  ['kr-garden','Ботанический сад им. И. С. Косенко','Краснодар, ул. Калинина, 13','forest',4.7,45.0470,38.9183,'Аллеи и зелёные участки на территории ботанического сада. Перед визитом проверьте часы работы.'],
-  ['kr-library','Библиотека им. А. С. Пушкина','Краснодар, ул. Красная, 8','library',4.8,45.0215,38.9676,'Краевая библиотека в центре Краснодара. Уточните режим работы читальных залов перед визитом.'],
-  ['kr-city-garden','Городской сад','Краснодар, ул. Постовая, 34','park',4.1,45.0125,38.9664,'Исторический городской сад. Для чтения можно поискать скамейку в стороне от аттракционов.'],
-  ['kr-island','Парк Солнечный остров','Краснодар, ул. Трамвайная, 2','park',4.0,45.0098,39.0537,'Парк на Старой Кубани. Для прогулки подойдут дорожки подальше от аттракционов.'],
-  ['kr-grove','Чистяковская роща','Краснодар, ул. Колхозная, 86','forest',4.3,45.0588,38.9906,'Городская роща с тенистыми дорожками и открытыми площадками.'],
-  ['kr-victory','Парк 30-летия Победы','Краснодар, ул. Береговая, 146','park',4.2,45.0230,38.9507,'Парк у Кубани с дорожками вдоль берега.'],
-  ['kr-dinskaya','Центр Динской','Станица Динская','walk',4.0,45.2154,39.2303,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
-  ['kr-novotitarovskaya','Центр Новотитаровской','Станица Новотитаровская','walk',4.0,45.2380,38.9826,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
-  ['kr-elizavetinskaya','Центр Елизаветинской','Станица Елизаветинская','walk',4.0,45.0454,38.7991,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
-  ['kr-starokorsunskaya','Центр Старокорсунской','Станица Старокорсунская','walk',4.0,45.0604,39.3132,'Ориентир в центральной части станицы для самостоятельной прогулки.']
-].map(([id,name,address,category,score,lat,lng,description]) => ({id,name,address,category,score,lat,lng,description}));
+let seed = [];
 function load(key) {
   try {
     const value = JSON.parse(localStorage.getItem('quietmap.' + key));
@@ -117,10 +105,14 @@ function notify(message) {
   toast.hidden = false;
   toastTimer = setTimeout(() => { toast.hidden = true; }, 3300);
 }
+function catalogScore(place) {
+  return Number.isFinite(place.score) ? place.score : null;
+}
 function scoreText(score) {
   return Number(score).toFixed(1).replace('.', ',');
 }
 function scoreClass(score) {
+  if (score === null) return 'unverified';
   if (score >= 4.6) return 'very';
   if (score >= 4) return 'quiet';
   return 'moderate';
@@ -130,12 +122,14 @@ function normalize(text) {
 }
 function visiblePlaces() {
   const query = normalize(el('query').value);
+  const locality = el('locality').value;
   return [...custom, ...seed].filter(place =>
     (!savedOnly || favorites.includes(place.id)) &&
+    (!locality || locality === place.locality) &&
     (activeCategory === 'all' || activeCategory === place.category) &&
     normalize(place.name + ' ' + place.address).includes(query)
   ).sort((first, second) => {
-    if (el('sort').value === 'quiet') return second.score - first.score;
+    if (el('sort').value === 'quiet') return (catalogScore(second) ?? -1) - (catalogScore(first) ?? -1);
     if (el('sort').value === 'new') return (second.created || 0) - (first.created || 0);
     return 0;
   });
@@ -190,7 +184,9 @@ function render() {
     const chosen = place.id === selectedId;
     article.className = 'place' + (chosen ? ' selected' : '');
     const name = escapeText(place.name);
-    article.innerHTML = `<img src="${imagePath(place)}" alt=""><div><div class="meta"><span class="score">${icon('star')} ${scoreText(place.score)}</span><span>·</span><span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
+    const score = catalogScore(place);
+    const scoreBadge = score === null ? '<span>Требует проверки</span>' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + '</span>';
+    article.innerHTML = `<img src="${imagePath(place)}" alt=""><div><div class="meta">${scoreBadge}<span>·</span><span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
     article.tabIndex = 0;
     article.setAttribute('aria-label', name);
     article.addEventListener('click', () => openDetails(place));
@@ -208,7 +204,8 @@ function render() {
     });
     el('places').append(article);
     const marker = L.marker([place.lat,place.lng], {
-      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${scoreClass(place.score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${scoreText(place.score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
+      riseOnHover:true,
+      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${scoreClass(score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${score === null ? '' : scoreText(score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
       title:place.name, alt:place.name, zIndexOffset:chosen ? 800 : 0
     }).addTo(markers);
     marker.on('click', event => { if (!handleMapPoint(event.latlng)) openDetails(place); });
@@ -218,7 +215,10 @@ function openDetails(place) {
   selectedId = place.id;
   render();
   map.panTo([place.lat,place.lng]);
-  el('details-body').innerHTML = `<img class="detail-image" src="${imagePath(place)}" alt=""><div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p><p><span class="score">${icon('star')} ${scoreText(place.score)} / 5</span> · ${categories[place.category].name} · ${place.created ? 'Ваша оценка' : 'Оценка для примера'}</p><p>${escapeText(place.description)}</p><div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div></div>`;
+  const score = catalogScore(place);
+  const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + place.observation_count);
+  const source = place.source_url ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
+  el('details-body').innerHTML = `<img class="detail-image" src="${imagePath(place)}" alt=""><div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p><p>${rating} · ${categories[place.category].name}</p><p>${escapeText(place.description)}</p>${source}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div></div>`;
   el('detail-route').onclick = () => beginRoute(place);
   el('detail-favorite').onclick = () => toggleFavorite(place);
   el('details').showModal();
@@ -517,6 +517,7 @@ el('categories').addEventListener('click', event => {
 });
 el('query').addEventListener('input', render);
 el('sort').addEventListener('change', render);
+el('locality').addEventListener('change', render);
 el('explore').onclick = () => {
   switchSection(false);
   if (mobile.matches) setExpanded(true);
@@ -610,8 +611,27 @@ form.addEventListener('submit', event => {
   activeCategory = 'all';
   el('query').value = '';
   el('sort').value = 'popular';
+  el('locality').value = '';
   openDetails(place);
   notify('Место добавлено на карту');
 });
 setExpanded(false);
 render();
+
+async function loadCatalog() {
+  for (const url of ['api/places','catalog.json']) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) continue;
+      const places = await response.json();
+      if (!Array.isArray(places)) continue;
+      seed = places;
+      const localities = [...new Set(seed.map(place => place.locality))].sort((a,b) => a.localeCompare(b,'ru'));
+      el('locality').append(...localities.map(locality => new Option(locality, locality)));
+      render();
+      return;
+    } catch { /* Continue with the packaged catalog if the live database is unavailable. */ }
+  }
+  notify('Каталог мест пока недоступен. Попробуйте перезагрузить страницу.');
+}
+loadCatalog();

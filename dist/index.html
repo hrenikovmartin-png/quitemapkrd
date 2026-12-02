@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#161b17">
-<meta name="description" content="QuietMap — карта тихих мест Краснодара и ближайших станиц для прогулок, чтения и отдыха.">
+<meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=shared-catalog">
+<link rel="stylesheet" href="style.css?v=krasnodar-route-comparison">
 <script defer src="assets/leaflet.js"></script>
-<script defer src="app.js?v=shared-catalog"></script>
+<script type="module" src="app.js?v=krasnodar-route-comparison"></script>
 </head>
 <body>
 <header class="top">
@@ -20,25 +20,24 @@
 <main>
 <section class="sidebar" aria-label="Места">
   <div class="intro">
-    <div class="locale"><span data-icon="pin"></span> КРАСНОДАР И СТАНИЦЫ <span class="locale-line"></span></div>
+    <div class="locale"><span data-icon="pin"></span> КРАСНОДАР <span class="locale-line"></span></div>
     <h1>Найди своё<br><em>тихое место.</em></h1>
     <p>Парки, читальные залы и укромные уголки города, где можно выдохнуть.</p>
     <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
     <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Тихий маршрут до адреса</button>
     <div id="categories" class="categories" aria-label="Категории"></div>
-    <label class="locality-filter">Населённый пункт <select id="locality"><option value="">Все населённые пункты</option></select></label>
   </div>
   <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
   <div id="places" class="places"></div>
   <div class="sidebar-footer"><span data-icon="info"></span> Точки без наблюдений отмечены как кандидаты.</div>
 </section>
-<section class="map-area" aria-label="Карта Краснодара и ближайших станиц">
+<section class="map-area" aria-label="Карта Краснодара">
   <div id="map"></div>
-  <div class="map-top"><div class="map-label"><span data-icon="layers"></span><div><b>Карта тишины</b><small>Краснодар и ближайшие станицы</small></div></div><button id="toggle-view" class="map-button mobile-toggle" aria-pressed="false"><span data-icon="list"></span> Список</button></div>
+  <div class="map-top"><div class="map-label"><span data-icon="layers"></span><div><b>Карта тишины</b><small>Краснодар</small></div></div><button id="toggle-view" class="map-button mobile-toggle" aria-pressed="false"><span data-icon="list"></span> Список</button></div>
   <div id="route-panel" class="route-panel" hidden>
     <div class="dialog-head"><b>Тихий маршрут</b><button id="clear-route" type="button" class="close" aria-label="Закрыть маршрут"><span data-icon="x"></span></button></div>
     <form id="address-form" class="address-form" role="search">
-      <input id="route-address" type="search" minlength="3" maxlength="160" placeholder="Улица, дом или станица" aria-label="Адрес назначения" required>
+      <input id="route-address" type="search" minlength="3" maxlength="160" placeholder="Улица и номер дома" aria-label="Адрес назначения" required>
       <button class="secondary" type="submit">Найти</button>
     </form>
     <p id="address-status" role="status" hidden></p>
@@ -57,12 +56,12 @@
 <dialog id="place-dialog">
 <form id="place-form">
   <div class="dialog-head"><h2>Добавить место</h2><button class="close" type="button" aria-label="Закрыть" data-close><span data-icon="x"></span></button></div>
-  <p>Добавляйте места в Краснодаре и ближайших станицах. Записи сохраняются в этом браузере.</p>
+  <p>Добавляйте места в Краснодаре. Записи сохраняются в этом браузере.</p>
   <label>Название<input name="name" required maxlength="80"></label>
   <label>Адрес<input name="address" required maxlength="120"></label>
   <div class="form-row"><label>Категория<select name="category"><option value="park">Парк</option><option value="library">Библиотека</option><option value="forest">Природа</option><option value="cafe">Кафе</option><option value="walk">Прогулка</option></select></label><label>Оценка тишины<select name="score"><option value="5">5 · Очень тихо</option><option value="4" selected>4 · Тихо</option><option value="3">3 · Умеренно</option><option value="2">2 · Шумно</option><option value="1">1 · Очень шумно</option></select></label></div>
   <label>Описание<textarea name="description" maxlength="500" rows="2"></textarea></label>
-  <div class="form-row"><label>Широта<input name="lat" type="number" step="any" min="44.92" max="45.30" required></label><label>Долгота<input name="lng" type="number" step="any" min="38.66" max="39.36" required></label></div>
+  <div class="form-row"><label>Широта<input name="lat" type="number" step="any" required></label><label>Долгота<input name="lng" type="number" step="any" required></label></div>
   <button id="pick" class="secondary" type="button"><span data-icon="pin"></span> Выбрать точку на карте</button>
   <button class="primary form-submit" type="submit">Сохранить место</button>
 </form>

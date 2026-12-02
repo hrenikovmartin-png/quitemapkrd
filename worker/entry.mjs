@@ -3,6 +3,7 @@ const query = `
          COUNT(observations.id) AS observation_count
   FROM places LEFT JOIN observations ON observations.place_id = places.id
     AND observations.verified = 1
+  WHERE places.locality = 'Краснодар'
   GROUP BY places.id ORDER BY places.sort_order, places.id
 `;
 const insert = `

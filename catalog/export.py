@@ -12,6 +12,7 @@ with sqlite3.connect(":memory:") as database:
     database.executescript((CATALOG / "schema.sql").read_text())
     database.execute("PRAGMA foreign_keys = ON")
     places = json.loads((CATALOG / "places.json").read_text())
+    places = [place for place in places if place["locality"] == "Краснодар"]
     placeholders = ", ".join("?" for _ in range(len(COLUMNS) + 1))
     database.executemany(
         f"INSERT INTO places ({', '.join(COLUMNS)},sort_order) VALUES ({placeholders})",

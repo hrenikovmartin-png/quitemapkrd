@@ -1,4 +1,4 @@
-'use strict';
+import {area, inArea} from './city-area.mjs';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -34,13 +34,9 @@ const categories = {
   cafe: {label:'Кафе', name:'Кафе'},
   walk: {label:'Прогулки', name:'Прогулка', icon:'map'}
 };
-const area = {south:44.92, west:38.66, north:45.30, east:39.36};
 const center = [45.052,39.006];
-const outsideArea = 'Выберите точку в Краснодаре или в ближайших станицах.';
+const outsideArea = 'Выберите точку в пределах Краснодара.';
 const routingApi = 'https://valhalla1.openstreetmap.de/';
-function inArea([lat, lng]) {
-  return lat >= area.south && lat <= area.north && lng >= area.west && lng <= area.east;
-}
 let seed = [];
 function load(key) {
   try {
@@ -122,10 +118,8 @@ function normalize(text) {
 }
 function visiblePlaces() {
   const query = normalize(el('query').value);
-  const locality = el('locality').value;
   return [...custom, ...seed].filter(place =>
     (!savedOnly || favorites.includes(place.id)) &&
-    (!locality || locality === place.locality) &&
     (activeCategory === 'all' || activeCategory === place.category) &&
     normalize(place.name + ' ' + place.address).includes(query)
   ).sort((first, second) => {
@@ -445,7 +439,7 @@ el('address-form').addEventListener('submit', async event => {
       const [lng, lat] = feature.geometry.coordinates;
       if (!inArea([lat,lng])) continue;
       const properties = feature.properties;
-      if (!/краснодар|krasnodar/i.test(properties.state || '')) continue;
+      if (properties.city && !['Краснодар','Krasnodar'].includes(properties.city)) continue;
       const street = properties.street || properties.name;
       if (!street) continue;
       const address = [street,properties.housenumber].filter(Boolean).join(', ');
@@ -462,7 +456,7 @@ el('address-form').addEventListener('submit', async event => {
     }
     results.hidden = !labels.size;
     status.hidden = !!labels.size;
-    status.textContent = 'Адрес не найден в этой области. Укажите улицу и населённый пункт.';
+    status.textContent = 'Адрес в Краснодаре не найден. Проверьте улицу и номер дома.';
   } catch {
     if (addressRequest === controller) status.textContent = 'Поиск адресов недоступен. Попробуйте ещё раз.';
   } finally {
@@ -517,7 +511,6 @@ el('categories').addEventListener('click', event => {
 });
 el('query').addEventListener('input', render);
 el('sort').addEventListener('change', render);
-el('locality').addEventListener('change', render);
 el('explore').onclick = () => {
   switchSection(false);
   if (mobile.matches) setExpanded(true);
@@ -559,6 +552,10 @@ document.addEventListener('click', event => {
   if (close) close.closest('dialog').close();
 });
 const form = el('place-form');
+form.elements.lat.min = area.south;
+form.elements.lat.max = area.north;
+form.elements.lng.min = area.west;
+form.elements.lng.max = area.east;
 el('add').onclick = () => {
   setRoutePicking(false);
   form.reset();
@@ -611,7 +608,6 @@ form.addEventListener('submit', event => {
   activeCategory = 'all';
   el('query').value = '';
   el('sort').value = 'popular';
-  el('locality').value = '';
   openDetails(place);
   notify('Место добавлено на карту');
 });
@@ -625,9 +621,7 @@ async function loadCatalog() {
       if (!response.ok) continue;
       const places = await response.json();
       if (!Array.isArray(places)) continue;
-      seed = places;
-      const localities = [...new Set(seed.map(place => place.locality))].sort((a,b) => a.localeCompare(b,'ru'));
-      el('locality').append(...localities.map(locality => new Option(locality, locality)));
+      seed = places.filter(place => place.locality === 'Краснодар' && inArea([place.lat,place.lng]));
       render();
       return;
     } catch { /* Continue with the packaged catalog if the live database is unavailable. */ }

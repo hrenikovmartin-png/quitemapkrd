@@ -22,8 +22,9 @@ function decodeShape(encoded) {
     for (let shift = 0; index < encoded.length && shift < 35; shift += 5) {
       const chunk = encoded.charCodeAt(index++) - 63;
       if (chunk < 0 || chunk > 63) break;
-      value |= (chunk & 31) << shift;
-      if (chunk < 32) return value & 1 ? ~(value >>> 1) : value >>> 1;
+      if (shift === 30 && chunk > 3) break;
+      value += (chunk & 31) * 2 ** shift;
+      if (chunk < 32) return value % 2 ? -(value + 1) / 2 : value / 2;
     }
     throw new Error('Invalid route geometry');
   }
@@ -36,36 +37,55 @@ function decodeShape(encoded) {
   return points;
 }
 
-export function routeCandidate(trip) {
-  const shapes = trip?.legs?.map(leg => leg.shape);
-  if (!shapes?.length || !shapes.every(shape => typeof shape === 'string') || !Number.isFinite(trip.summary?.length) || !Number.isFinite(trip.summary?.time)) return null;
+const maxSnapDistance = 120;
+const maxLegGap = 2;
+
+function metersBetween(a, b) {
+  return Math.hypot((a[0] - b[0]) * 111195, (a[1] - b[1]) * 78560);
+}
+
+function routeCandidate(trip, locations) {
+  const {length:distance, time:duration} = trip?.summary || {};
+  if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(duration) || duration <= 0 ||
+      !Array.isArray(trip.legs) || trip.legs.length === 0 || trip.legs.length !== locations.length - 1) return null;
+  const shapes = trip.legs.map(leg => leg?.shape);
+  if (!shapes.every(shape => typeof shape === 'string' && shape.length > 0)) return null;
+
   try {
-    const line = shapes.flatMap(decodeShape);
-    if (line.length < 2 || !line.every(inArea)) return null;
+    const legs = shapes.map(decodeShape);
+    const stops = locations.map(({lat,lon}) => [lat,lon]);
+    for (let i = 0; i < legs.length; i++) {
+      const leg = legs[i];
+      if (leg.length < 2 || metersBetween(leg[0],stops[i]) > maxSnapDistance ||
+          metersBetween(leg.at(-1),stops[i + 1]) > maxSnapDistance ||
+          (i && metersBetween(legs[i - 1].at(-1),leg[0]) > maxLegGap)) return null;
+    }
+    const line = legs.flat();
+    if (!line.every(inArea)) return null;
     // Some road edges have few geometry points. Check intermediate points near the city boundary too.
     for (let i = 1; i < line.length; i++) {
       const [lat,lng] = line[i - 1];
       const dLat = line[i][0] - lat;
       const dLng = line[i][1] - lng;
-      const steps = Math.ceil(Math.hypot(dLat, dLng * 0.707) * 111195 / 20);
+      const steps = Math.ceil(metersBetween(line[i - 1],line[i]) / 20);
       for (let step = 1; step < steps; step++) {
         if (!inArea([lat + dLat * step / steps, lng + dLng * step / steps])) return null;
       }
     }
-    return {encoded:shapes.join("|"),shapes,line,distance:trip.summary.length,duration:trip.summary.time};
+    return {encoded:JSON.stringify(shapes),shapes,line,distance,duration};
   } catch {
     return null;
   }
 }
 
-export function collectRoutes(responses) {
+export function collectRoutes(responses, locations) {
   const routes = new Map();
   for (const response of responses) {
-    for (const trip of [response.trip, ...(response.alternates || []).map(alternate => alternate.trip)]) {
-      const route = routeCandidate(trip);
-      if (route && (!routes.has(route.encoded) || routes.get(route.encoded).duration > route.duration)) {
-        routes.set(route.encoded, route);
-      }
+    const alternates = Array.isArray(response?.alternates) ? response.alternates : [];
+    for (const trip of [response?.trip, ...alternates.map(alternate => alternate?.trip)]) {
+      const route = routeCandidate(trip, locations);
+      const previous = route && routes.get(route.encoded);
+      if (route && (!previous || previous.duration > route.duration)) routes.set(route.encoded, route);
     }
   }
   return [...routes.values()].sort((a,b) => a.duration - b.duration || a.distance - b.distance);
@@ -77,14 +97,20 @@ export function eligibleRoutes(routes) {
   return routes.filter(route => route.duration <= fastest.duration + detour);
 }
 
+export function durationMinutes(route) {
+  return Math.max(1, Math.round(route.duration / 60));
+}
+
 export function compareRoutes(routes) {
   const fastest = routes[0];
   if (!fastest.exposure) return {fastest};
   const meaningful = Math.max(50, Math.min(150, fastest.exposure.nearby * 0.2));
-  const alternatives = routes.slice(1).filter(route => route.exposure && fastest.exposure.nearby - route.exposure.nearby >= meaningful);
+  const alternatives = routes.slice(1).filter(route => route.exposure &&
+    route.exposure.weighted < fastest.exposure.weighted && fastest.exposure.nearby - route.exposure.nearby >= meaningful
+  );
   alternatives.sort((a,b) => a.exposure.weighted - b.exposure.weighted || a.exposure.nearby - b.exposure.nearby || a.duration - b.duration);
   const quieter = alternatives[0];
   if (!quieter) return {fastest};
-  if (Math.round(fastest.duration / 60) === Math.round(quieter.duration / 60)) return {fastest:quieter};
+  if (durationMinutes(fastest) === durationMinutes(quieter)) return {fastest:quieter};
   return {fastest,quieter};
 }

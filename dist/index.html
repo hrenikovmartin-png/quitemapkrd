@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161b17">
+<meta name="description" content="QuietMap — карта тихих мест Москвы для прогулок, чтения и отдыха.">
+<title>QuietMap — Найди своё тихое место</title>
+<link rel="stylesheet" href="assets/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="assets/leaflet.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="QuietMap, главная"><span class="logo" data-icon="waves"></span>quiet<span>map</span><i></i></a>
+  <nav aria-label="Разделы"><button id="explore" class="nav active"><span data-icon="map"></span>Карта</button><button id="saved" class="nav"><span data-icon="heart"></span>Избранное <span id="saved-count" hidden></span></button></nav>
+  <button id="add" class="primary"><span data-icon="plus"></span><span>Добавить место</span></button>
+</header>
+<main>
+<section class="sidebar" aria-label="Места">
+  <div class="intro">
+    <div class="locale"><span data-icon="pin"></span> МОСКВА <span class="locale-line"></span></div>
+    <h1>Найди своё<br><em>тихое место.</em></h1>
+    <p>Парки, читальные залы и укромные уголки города, где можно выдохнуть.</p>
+    <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
+    <div id="categories" class="categories" aria-label="Категории"></div>
+  </div>
+  <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
+  <div id="places" class="places"></div>
+  <div class="sidebar-footer"><span data-icon="info"></span> Оценки тишины приведены для примера.</div>
+</section>
+<section class="map-area" aria-label="Карта Москвы">
+  <div id="map"></div>
+  <div class="map-top"><div class="map-label"><span data-icon="layers"></span><div><b>Карта тишины</b><small>Москва и окрестности</small></div></div><button id="toggle-view" class="map-button mobile-toggle" aria-pressed="false"><span data-icon="list"></span> Список</button></div>
+  <div class="map-controls"><button id="locate" class="map-button" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
+  <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span></div>
+  <div id="map-message" class="map-message" hidden></div>
+</section>
+</main>
+<dialog id="details"><div id="details-body"></div></dialog>
+<dialog id="place-dialog">
+<form id="place-form">
+  <div class="dialog-head"><h2>Добавить место</h2><button class="close" type="button" aria-label="Закрыть" data-close><span data-icon="x"></span></button></div>
+  <p>Новые места сохраняются в этом браузере.</p>
+  <label>Название<input name="name" required maxlength="80"></label>
+  <label>Адрес<input name="address" required maxlength="120"></label>
+  <div class="form-row"><label>Категория<select name="category"><option value="park">Парк</option><option value="library">Библиотека</option><option value="forest">Природа</option><option value="cafe">Кафе</option></select></label><label>Оценка тишины<select name="score"><option value="5">5 · Очень тихо</option><option value="4" selected>4 · Тихо</option><option value="3">3 · Умеренно</option><option value="2">2 · Шумно</option><option value="1">1 · Очень шумно</option></select></label></div>
+  <label>Описание<textarea name="description" maxlength="500" rows="2"></textarea></label>
+  <div class="form-row"><label>Широта<input name="lat" type="number" step="any" min="-85" max="85" required></label><label>Долгота<input name="lng" type="number" step="any" min="-180" max="180" required></label></div>
+  <button id="pick" class="secondary" type="button"><span data-icon="pin"></span> Выбрать точку на карте</button>
+  <button class="primary form-submit" type="submit">Сохранить место</button>
+</form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

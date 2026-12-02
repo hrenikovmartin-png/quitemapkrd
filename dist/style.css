@@ -108,3 +108,10 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .route-panel .secondary{background:#e4edda;color:#30462b;padding:8px 10px}
 .route-panel .secondary:hover,.route-panel .secondary[aria-pressed=true]{background:#cfdfc0}
 @media(max-width:680px){.route-panel{top:68px;left:12px;width:min(320px,calc(100% - 24px))}}
+.address-route{width:100%;margin-top:8px;justify-content:flex-start}
+.address-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:6px 0 8px}
+.address-form input{min-width:0;background:#fff;color:#263325;border:1px solid #cbd4c2;border-radius:8px;padding:8px}
+.address-results{display:grid;gap:4px;max-height:160px;overflow:auto;margin:5px 0}
+.address-option{background:#e8efdf;color:#30462b;padding:8px;border-radius:6px;text-align:left}
+.address-option:hover{background:#d7e5cd}
+.route-panel{max-height:calc(100% - 135px);overflow:auto}

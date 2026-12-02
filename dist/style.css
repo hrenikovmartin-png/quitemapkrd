@@ -97,3 +97,14 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 #toast{position:fixed;z-index:9999;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#202e1a;border-radius:9px;padding:10px 14px;font-size:14px;box-shadow:0 4px 15px #0005;text-align:center;max-width:90vw}
 @media(max-width:900px){main{grid-template-columns:365px 1fr}.intro{padding-inline:19px}.listhead{margin-inline:19px}.places,.sidebar-footer{padding-inline:19px}.legend{align-items:flex-start;gap:6px;flex-direction:column}}
 @media(max-width:680px){.top{height:62px;padding:0 11px;gap:5px}.brand{font-size:22px}.logo{width:28px;height:28px;margin-right:5px}.logo svg{width:17px;height:17px}.nav,.primary{padding:9px;font-size:12px;gap:4px}.nav svg,.primary svg{width:14px;height:14px}nav{gap:2px}main{display:block;height:auto}.sidebar{border-right:0;overflow:visible}.intro{padding-top:23px}.map-area{height:46dvh;min-height:290px}.map-top{top:12px;left:12px;right:12px}.map-controls{right:12px;bottom:27px}.legend{bottom:27px;left:12px}.mobile-toggle{display:flex;width:auto;padding:0 9px;gap:5px;font-size:13px}.map-area.expanded{height:calc(100dvh - 62px);position:fixed;inset:62px 0 0;z-index:450}.map-area.expanded .mobile-toggle{display:flex}.map-message{left:12px;top:66px}.top .nav span[data-icon]{display:none}}
+.route-panel{position:absolute;z-index:400;top:82px;left:22px;width:min(320px,calc(100% - 44px));padding:12px 14px;background:#f8faef;border:1px solid #cbd4c2;border-radius:11px;box-shadow:0 3px 12px #26392533;color:#263325;font-size:14px}
+.route-panel .close{color:#405a3a}
+.route-panel .close:hover{background:#e3ecd8}
+.route-panel p{margin:4px 0 8px;line-height:1.4}
+#route-destination{font-weight:600}
+#route-status,.route-panel small{color:#52634c}
+.route-panel small{display:block;font-size:12px;margin-top:8px}
+.route-actions{display:flex;flex-wrap:wrap;gap:6px}
+.route-panel .secondary{background:#e4edda;color:#30462b;padding:8px 10px}
+.route-panel .secondary:hover,.route-panel .secondary[aria-pressed=true]{background:#cfdfc0}
+@media(max-width:680px){.route-panel{top:68px;left:12px;width:min(320px,calc(100% - 24px))}}

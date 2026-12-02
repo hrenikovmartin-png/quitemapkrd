@@ -31,21 +31,28 @@ const categories = {
   park: {label:'Парки', name:'Парк'},
   library: {label:'Библиотеки', name:'Библиотека'},
   forest: {label:'Природа', name:'Природа'},
-  cafe: {label:'Кафе', name:'Кафе'}
+  cafe: {label:'Кафе', name:'Кафе'},
+  walk: {label:'Прогулки', name:'Прогулка', icon:'map'}
 };
+const area = {south:44.92, west:38.66, north:45.30, east:39.36};
+const center = [45.052,39.006];
+const outsideArea = 'Выберите точку в Краснодаре или в ближайших станицах.';
+const routeEndpoint = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/';
+function inArea([lat, lng]) {
+  return lat >= area.south && lat <= area.north && lng >= area.west && lng <= area.east;
+}
 const seed = [
-  ['n8','Нескучный сад','Ленинский проспект, 30','park',4.8,55.7138,37.5849,'Старинный парк с тенистыми дорожками и спусками к Москве-реке. Для спокойной прогулки удобно свернуть с набережной на боковые тропы.'],
-  ['t1','Библиотека Тургенева','Бобров переулок, 6, стр. 1','library',4.9,55.7655,37.6339,'Читальные залы в историческом здании рядом с Чистыми прудами. Проверьте расписание библиотеки перед визитом.'],
-  ['s2','Серебряный бор','Таманская улица','forest',4.7,55.7902,37.4215,'Сосновый лес на берегу Москвы-реки. На тропах вдали от пляжей обычно меньше людей.'],
-  ['a3','Аптекарский огород','Проспект Мира, 26, стр. 1','park',4.3,55.7789,37.6355,'Ботанический сад с прудами, оранжереями и скамейками. Вход по билетам.'],
-  ['d4','Сад имени Баумана','Старая Басманная улица, 15','park',4.1,55.7673,37.662,'Небольшой сад в Басманном районе. Для чтения можно поискать скамейку подальше от сцены.'],
-  ['l5','Российская государственная библиотека','Улица Воздвиженка, 3/5','library',4.9,55.7522,37.6092,'Читальные залы Ленинки. На сайте библиотеки можно уточнить правила оформления читательского билета.'],
-  ['v6','Воробьёвы горы','Воробьёвская набережная','forest',4.5,55.7115,37.5519,'Лесные дорожки на склоне и виды на реку. На маршруте встречаются лестницы и крутые подъёмы.'],
-  ['z7','Парк Зарядье','Улица Варварка, 6, стр. 1','park',3.3,55.7511,37.6288,'Городской парк рядом с Кремлём. В будни утром на дальних от Парящего моста дорожках обычно спокойнее.'],
-  ['f9','Филёвский парк','Большая Филёвская улица, 22','forest',4.6,55.7478,37.4695,'Лесопарк с протяжёнными тропами и выходом к набережной Москвы-реки.'],
-  ['g0','ГЭС-2, кафе','Болотная набережная, 15','cafe',3.7,55.7439,37.6119,'Кафе в Доме культуры ГЭС-2. Атмосфера зависит от мероприятий и времени визита.'],
-  ['m1','Музеон','Крымский Вал, 2','park',4.0,55.7354,37.6053,'Парк искусств на Крымской набережной с открытыми скульптурами и местами для отдыха.'],
-  ['i2','Измайловский лесопарк','Шоссе Энтузиастов, 31','forest',4.5,55.7769,37.7707,'Большой лесной массив с прудами. На прогулку по дальним тропам стоит заложить больше времени.']
+  ['kr-park','Парк Краснодар','Краснодар, ул. Разведчика Леонова','park',4.2,45.0414,39.0369,'Городской парк с прогулочными дорожками. В утренние часы обычно легче найти место для спокойного отдыха.'],
+  ['kr-garden','Ботанический сад им. И. С. Косенко','Краснодар, ул. Калинина, 13','forest',4.7,45.0470,38.9183,'Аллеи и зелёные участки на территории ботанического сада. Перед визитом проверьте часы работы.'],
+  ['kr-library','Библиотека им. А. С. Пушкина','Краснодар, ул. Красная, 8','library',4.8,45.0215,38.9676,'Краевая библиотека в центре Краснодара. Уточните режим работы читальных залов перед визитом.'],
+  ['kr-city-garden','Городской сад','Краснодар, ул. Постовая, 34','park',4.1,45.0125,38.9664,'Исторический городской сад. Для чтения можно поискать скамейку в стороне от аттракционов.'],
+  ['kr-island','Парк Солнечный остров','Краснодар, ул. Трамвайная, 2','park',4.0,45.0098,39.0537,'Парк на Старой Кубани. Для прогулки подойдут дорожки подальше от аттракционов.'],
+  ['kr-grove','Чистяковская роща','Краснодар, ул. Колхозная, 86','forest',4.3,45.0588,38.9906,'Городская роща с тенистыми дорожками и открытыми площадками.'],
+  ['kr-victory','Парк 30-летия Победы','Краснодар, ул. Береговая, 146','park',4.2,45.0230,38.9507,'Парк у Кубани с дорожками вдоль берега.'],
+  ['kr-dinskaya','Центр Динской','Станица Динская','walk',4.0,45.2154,39.2303,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
+  ['kr-novotitarovskaya','Центр Новотитаровской','Станица Новотитаровская','walk',4.0,45.2380,38.9826,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
+  ['kr-elizavetinskaya','Центр Елизаветинской','Станица Елизаветинская','walk',4.0,45.0454,38.7991,'Ориентир в центральной части станицы для самостоятельной прогулки.'],
+  ['kr-starokorsunskaya','Центр Старокорсунской','Станица Старокорсунская','walk',4.0,45.0604,39.3132,'Ориентир в центральной части станицы для самостоятельной прогулки.']
 ].map(([id,name,address,category,score,lat,lng,description]) => ({id,name,address,category,score,lat,lng,description}));
 function load(key) {
   try {
@@ -62,34 +69,40 @@ function persist(key, value) {
     return false;
   }
 }
-let custom = load('places');
+let custom = load('places').filter(place => inArea([place.lat, place.lng]));
 let favorites = load('favorites');
 let activeCategory = 'all';
 let savedOnly = false;
 let selectedId;
 let picking = false;
+let routePicking = false;
+let routeDestination;
+let routeRequest;
+let routeLayer;
+let locationAttempt = 0;
 let toastTimer;
 let userMarker;
 
 const mapArea = document.querySelector('.map-area');
 const mobile = matchMedia('(max-width: 680px)');
-const map = L.map('map', {zoomControl:false, minZoom:3, maxZoom:19, scrollWheelZoom:true}).setView([55.755,37.602],11);
+const bounds = L.latLngBounds([area.south,area.west],[area.north,area.east]);
+const map = L.map('map', {zoomControl:false, minZoom:10, maxZoom:19, maxBounds:bounds, maxBoundsViscosity:1}).setView(center,12);
 const tiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://tile.openstreetmap.de/">OpenStreetMap.de</a>',
-  maxZoom:19
+  maxZoom:19, bounds, noWrap:true
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 
 let tileWarning = false;
 tiles.on('tileerror', () => {
-  if (!picking && !tileWarning) {
+  if (!picking && !routePicking && !tileWarning) {
     tileWarning = true;
     el('map-message').textContent = 'Часть карты не загрузилась. Список мест по-прежнему доступен.';
     el('map-message').hidden = false;
   }
 });
 tiles.on('tileload', () => {
-  if (tileWarning && !picking) {
+  if (tileWarning && !picking && !routePicking) {
     tileWarning = false;
     el('map-message').hidden = true;
   }
@@ -148,7 +161,7 @@ function toggleFavorite(place) {
   notify(isSaved ? 'Место убрано из избранного' : 'Место добавлено в избранное');
 }
 function imagePath(place) {
-  return 'assets/' + place.category + '.jpg';
+  return 'assets/' + (place.category === 'walk' ? 'forest' : place.category) + '.jpg';
 }
 function render() {
   const places = visiblePlaces();
@@ -156,8 +169,9 @@ function render() {
   el('saved').classList.toggle('active', savedOnly);
   el('explore').setAttribute('aria-pressed', String(!savedOnly));
   el('saved').setAttribute('aria-pressed', String(savedOnly));
-  el('saved-count').hidden = !favorites.length;
-  el('saved-count').textContent = favorites.length;
+  const savedCount = [...custom, ...seed].filter(place => favorites.includes(place.id)).length;
+  el('saved-count').hidden = !savedCount;
+  el('saved-count').textContent = savedCount;
   el('list-title').textContent = savedOnly ? 'Избранное' : 'Места на карте';
   el('count').textContent = places.length;
   renderCategories();
@@ -166,7 +180,7 @@ function render() {
   if (!places.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
-    empty.textContent = savedOnly && !favorites.length ? 'Здесь появятся места, которые вы отметите сердцем.' : 'Места не найдены. Измените запрос или выберите другую категорию.';
+    empty.textContent = savedOnly && !savedCount ? 'Здесь появятся места, которые вы отметите сердцем.' : 'Места не найдены. Измените запрос или выберите другую категорию.';
     el('places').append(empty);
   }
   for (const place of places) {
@@ -192,21 +206,128 @@ function render() {
     });
     el('places').append(article);
     const marker = L.marker([place.lat,place.lng], {
-      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${scoreClass(place.score)} ${chosen ? 'selected' : ''}">${svg(place.category)} ${scoreText(place.score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
+      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${scoreClass(place.score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${scoreText(place.score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
       title:place.name, alt:place.name, zIndexOffset:chosen ? 800 : 0
     }).addTo(markers);
-    marker.on('click', event => { if (picking) finishPicking(event.latlng); else openDetails(place); });
+    marker.on('click', event => { if (!handleMapPoint(event.latlng)) openDetails(place); });
   }
 }
 function openDetails(place) {
   selectedId = place.id;
   render();
   map.panTo([place.lat,place.lng]);
-  const externalUrl = 'https://yandex.ru/maps/?rtext=~' + place.lat + ',' + place.lng + '&rtt=auto';
-  el('details-body').innerHTML = `<img class="detail-image" src="${imagePath(place)}" alt=""><div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p><p><span class="score">${icon('star')} ${scoreText(place.score)} / 5</span> · ${categories[place.category].name} · ${place.created ? 'Ваша оценка' : 'Оценка для примера'}</p><p>${escapeText(place.description)}</p><div class="detail-actions"><a class="primary" href="${externalUrl}" target="_blank" rel="noopener noreferrer">${icon('map')} Маршрут</a><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div></div>`;
+  el('details-body').innerHTML = `<img class="detail-image" src="${imagePath(place)}" alt=""><div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p><p><span class="score">${icon('star')} ${scoreText(place.score)} / 5</span> · ${categories[place.category].name} · ${place.created ? 'Ваша оценка' : 'Оценка для примера'}</p><p>${escapeText(place.description)}</p><div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div></div>`;
+  el('detail-route').onclick = () => beginRoute(place);
   el('detail-favorite').onclick = () => toggleFavorite(place);
   el('details').showModal();
 }
+function setRoutePicking(enabled) {
+  routePicking = enabled;
+  el('route-pick').setAttribute('aria-pressed', String(enabled));
+  el('route-pick').textContent = enabled ? 'Отменить выбор' : 'Старт на карте';
+  el('map').style.cursor = enabled ? 'crosshair' : '';
+  if (enabled) el('route-status').textContent = 'Нажмите на карту, чтобы выбрать точку старта.';
+  else if (el('route-status').textContent.startsWith('Нажмите на карту')) {
+    el('route-status').textContent = 'Выберите точку старта.';
+  }
+}
+function handleMapPoint(point) {
+  if (picking) finishPicking(point);
+  else if (routePicking) {
+    const start = [point.lat, point.lng];
+    if (inArea(start)) buildRoute(start);
+    else notify(outsideArea);
+  } else return false;
+  return true;
+}
+function clearRoute() {
+  setRoutePicking(false);
+  routeRequest?.abort();
+  routeRequest = undefined;
+  routeDestination = undefined;
+  routeLayer?.remove();
+  routeLayer = undefined;
+  locationAttempt++;
+  el('route-location').disabled = false;
+  el('route-panel').hidden = true;
+}
+function beginRoute(place) {
+  clearRoute();
+  routeDestination = place;
+  el('details').close();
+  el('route-destination').textContent = place.name;
+  el('route-panel').hidden = false;
+  setRoutePicking(true);
+  if (mobile.matches) setExpanded(true);
+  el('route-pick').focus({preventScroll:true});
+}
+async function buildRoute(start) {
+  const destination = routeDestination;
+  if (!destination) return;
+  setRoutePicking(false);
+  locationAttempt++;
+  el('route-location').disabled = false;
+  routeRequest?.abort();
+  routeLayer?.remove();
+  routeLayer = undefined;
+  const controller = new AbortController();
+  routeRequest = controller;
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  el('route-status').textContent = 'Строим маршрут…';
+  const [lat, lng] = start;
+  const points = [lng, lat, destination.lng, destination.lat].map(value => value.toFixed(5));
+  const coordinates = points.slice(0, 2).join(',') + ';' + points.slice(2).join(',');
+  try {
+    const response = await fetch(routeEndpoint + coordinates + '?overview=full&geometries=geojson&alternatives=false', {signal:controller.signal});
+    const result = await response.json();
+    if (routeRequest !== controller) return;
+    if (result.code === 'NoRoute' || result.code === 'NoSegment') {
+      el('route-status').textContent = 'Пеший маршрут не найден. Попробуйте выбрать старт ближе к дороге.';
+      return;
+    }
+    const route = result.routes?.[0];
+    if (!response.ok || route?.geometry?.type !== 'LineString' || !Number.isFinite(route.distance) || !Number.isFinite(route.duration)) throw new Error('Invalid route');
+    const line = route.geometry.coordinates.map(([longitude, latitude]) => [latitude, longitude]);
+    if (line.length < 2 || !line.every(inArea)) {
+      el('route-status').textContent = 'Маршрут выходит за пределы карты. Выберите другую точку старта.';
+      return;
+    }
+    const outline = L.polyline(line, {color:'#fff', weight:9, interactive:false});
+    const path = L.polyline(line, {color:'#356343', weight:5, interactive:false});
+    const startMarker = L.circleMarker(line[0], {radius:7,color:'#fff',weight:2,fillColor:'#356343',fillOpacity:1,interactive:false});
+    routeLayer = L.featureGroup([outline, path, startMarker]).addTo(map);
+    map.fitBounds(path.getBounds(), {paddingTopLeft:[32, el('route-panel').offsetHeight + (mobile.matches ? 77 : 91)],paddingBottomRight:[52,45],maxZoom:17});
+    const distance = route.distance >= 1000 ? (route.distance / 1000).toLocaleString('ru-RU', {maximumFractionDigits:1}) + ' км' : Math.round(route.distance) + ' м';
+    el('route-status').textContent = distance + ' · около ' + Math.max(1, Math.round(route.duration / 60)) + ' мин пешком';
+  } catch {
+    if (routeRequest === controller) el('route-status').textContent = 'Сервис маршрутов недоступен. Попробуйте ещё раз.';
+  } finally {
+    clearTimeout(timeout);
+    if (routeRequest === controller) routeRequest = undefined;
+  }
+}
+el('clear-route').onclick = clearRoute;
+el('route-pick').onclick = () => setRoutePicking(!routePicking);
+el('route-location').onclick = () => {
+  if (!navigator.geolocation) { notify('Геолокация недоступна в этом браузере'); return; }
+  setRoutePicking(false);
+  routeRequest?.abort();
+  routeRequest = undefined;
+  const attempt = ++locationAttempt;
+  el('route-location').disabled = true;
+  el('route-status').textContent = 'Определяем местоположение…';
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    if (attempt !== locationAttempt) return;
+    el('route-location').disabled = false;
+    const point = [coords.latitude, coords.longitude];
+    if (inArea(point)) buildRoute(point);
+    else el('route-status').textContent = 'Ваше местоположение за пределами карты. Выберите старт на карте.';
+  }, () => {
+    if (attempt !== locationAttempt) return;
+    el('route-location').disabled = false;
+    el('route-status').textContent = 'Не удалось определить местоположение. Выберите старт на карте.';
+  }, {timeout:8000, maximumAge:60000});
+};
 function setExpanded(expanded) {
   mapArea.classList.toggle('expanded', expanded);
   el('toggle-view').setAttribute('aria-pressed', String(expanded));
@@ -242,13 +363,14 @@ el('toggle-view').onclick = () => {
     finishPicking();
     return;
   }
+  if (mapArea.classList.contains('expanded')) setRoutePicking(false);
   setExpanded(!mapArea.classList.contains('expanded'));
 };
 el('zoom-in').onclick = () => map.zoomIn();
 el('zoom-out').onclick = () => map.zoomOut();
 el('reset').onclick = () => {
   const places = visiblePlaces();
-  if (!places.length) { map.setView([55.755,37.602],11); return; }
+  if (!places.length) { map.setView(center,12); return; }
   map.fitBounds(places.map(place => [place.lat,place.lng]), {padding:[55,55],maxZoom:13});
 };
 el('locate').onclick = () => {
@@ -258,6 +380,7 @@ el('locate').onclick = () => {
   navigator.geolocation.getCurrentPosition(({coords}) => {
     button.disabled = false;
     const point = [coords.latitude, coords.longitude];
+    if (!inArea(point)) { notify(outsideArea); return; }
     userMarker?.remove();
     userMarker = L.circleMarker(point, {radius:8,color:'#fff',weight:3,fillColor:'#317ac2',fillOpacity:1}).addTo(map).bindTooltip('Вы здесь');
     map.setView(point, 14);
@@ -272,10 +395,12 @@ document.addEventListener('click', event => {
 });
 const form = el('place-form');
 el('add').onclick = () => {
+  setRoutePicking(false);
   form.reset();
   el('place-dialog').showModal();
 };
 function finishPicking(point) {
+  if (point && !inArea([point.lat, point.lng])) { notify(outsideArea); return; }
   if (point) {
     form.elements.lat.value = point.lat.toFixed(5);
     form.elements.lng.value = L.Util.wrapNum(point.lng, [-180,180], true).toFixed(5);
@@ -294,9 +419,11 @@ el('pick').onclick = () => {
   el('map').style.cursor = 'crosshair';
   if (mobile.matches) setExpanded(true);
 };
-map.on('click', event => { if (picking) finishPicking(event.latlng); });
+map.on('click', event => handleMapPoint(event.latlng));
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && picking) finishPicking();
+  if (event.key !== 'Escape') return;
+  if (picking) finishPicking();
+  else if (routePicking) setRoutePicking(false);
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
@@ -310,9 +437,10 @@ form.addEventListener('submit', event => {
     }
   }
   const place = {...data, id:crypto.randomUUID?.() || String(Date.now()), created:Date.now(), lat:Number(data.lat), lng:Number(data.lng), score:Number(data.score)};
-  const next = [place, ...custom];
+  if (!inArea([place.lat, place.lng])) { notify(outsideArea); return; }
+  const next = [place, ...custom, ...load('places').filter(saved => !inArea([saved.lat, saved.lng]))];
   if (!persist('places', next)) return;
-  custom = next;
+  custom = [place, ...custom];
   el('place-dialog').close();
   savedOnly = false;
   activeCategory = 'all';

@@ -1,6 +1,7 @@
 import {area, inArea} from './city-area.mjs';
-import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes} from './route-model.mjs?v=routing-review';
-import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs';
+import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure} from './route-model.mjs?v=quiet-detours';
+import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
+import {findQuietDetours} from './quiet-detours.mjs?v=quiet-detours';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -502,6 +503,29 @@ function showRouteComparison({fastest,quieter}, nearbyMode) {
   };
   select('quiet');
 }
+async function searchQuietDetours(start,destination,waypoints,locations,fastest,index,signal) {
+  const trials = findQuietDetours(fastest,index,locations);
+  if (!trials.length || signal.aborted) return [];
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal.addEventListener('abort',cancel,{once:true});
+  const timeout = setTimeout(cancel,3000);
+  el('route-status').textContent = 'Проверяем обходы по соседним улицам…';
+  try {
+    const results = await Promise.allSettled(trials.map(async ({leg,point}) => {
+      const via = [...waypoints.slice(0,leg),point,...waypoints.slice(leg)];
+      const request = routingParameters(start,destination,'quiet',via);
+      const response = await valhalla('route',request,controller.signal);
+      return collectRoutes([response],request.locations);
+    }));
+    return results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+      .map(route => ({...route,exposure:estimateRoadExposure(route.line,index)}))
+      .filter(route => improvesExposure(route,fastest));
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort',cancel);
+  }
+}
 async function buildRoute(start) {
   const destination = routeDestination;
   if (!destination) return;
@@ -513,7 +537,8 @@ async function buildRoute(start) {
   el('route-status').textContent = 'Строим маршрут…';
   const roadIndex = loadRoadIndex();
   try {
-    const parameters = ['fast','quiet'].map(profile => routingParameters(start,destination,profile,routeWaypoints));
+    const waypoints = routeWaypoints;
+    const parameters = ['fast','quiet'].map(profile => routingParameters(start,destination,profile,waypoints));
     const responses = (await Promise.allSettled(parameters.map(parameter =>
       valhalla('route', parameter, controller.signal)
     ))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
@@ -535,7 +560,18 @@ async function buildRoute(start) {
     const scored = index ? eligible.map(route => ({...route, exposure:estimateRoadExposure(route.line,index)})) :
       await scoreFromRoadClasses(eligible,controller.signal);
     if (routeRequest !== controller) return;
-    showRouteComparison(compareRoutes(scored), Boolean(index));
+    const baseline = compareRoutes(scored);
+    let comparison = baseline;
+    if (index && !baseline.quieter && baseline.fastest === scored[0]) {
+      const detours = await searchQuietDetours(start,destination,waypoints,parameters[0].locations,scored[0],index,controller.signal)
+        .catch(() => []);
+      if (routeRequest !== controller) return;
+      if (detours.length) {
+        const expanded = [...scored,...detours].sort((a,b) => a.duration - b.duration || a.distance - b.distance);
+        comparison = compareRoutes(eligibleRoutes(expanded));
+      }
+    }
+    showRouteComparison(comparison,Boolean(index));
   } catch {
     if (routeRequest === controller) reportRouteFailure('Сервис маршрутов недоступен. Попробуйте ещё раз.');
   } finally {

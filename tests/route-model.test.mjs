@@ -66,3 +66,9 @@ test('routes shown with the same duration do not offer a zero-minute tradeoff', 
   const quieter = candidate(35,0,0);
   assert.deepEqual(compareRoutes([candidate(29,280,700),quieter]),{fastest:quieter});
 });
+
+test('an optional detour anchor is rejected when it snaps beyond its smaller search radius', () => {
+  const shifted = {lat:stop.lat + 0.0008,lon:stop.lng};
+  assert.equal(collectRoutes([{trip}], [locations[0],shifted,locations[2]]).length, 1);
+  assert.equal(collectRoutes([{trip}], [locations[0],{...shifted,search_cutoff:65},locations[2]]).length, 0);
+});

@@ -2,7 +2,9 @@ import {inArea} from './city-area.mjs';
 
 export function routingParameters(start, destination, profile, waypoints = []) {
   return {
-    locations:[{lat:start[0],lon:start[1]}, ...[...waypoints,destination].map(point => ({lat:point.lat,lon:point.lng}))],
+    locations:[{lat:start[0],lon:start[1]}, ...[...waypoints,destination].map(point => ({
+      lat:point.lat, lon:point.lng, ...(point.searchCutoff && {search_cutoff:point.searchCutoff})
+    }))],
     costing:'pedestrian',
     units:'kilometers',
     shape_format:'polyline6',
@@ -53,11 +55,14 @@ function routeCandidate(trip, locations) {
 
   try {
     const legs = shapes.map(decodeShape);
-    const stops = locations.map(({lat,lon}) => [lat,lon]);
+    const stops = locations.map(location => ({
+      point:[location.lat,location.lon],
+      snapDistance:Math.min(location.search_cutoff ?? maxSnapDistance,maxSnapDistance)
+    }));
     for (let i = 0; i < legs.length; i++) {
       const leg = legs[i];
-      if (leg.length < 2 || metersBetween(leg[0],stops[i]) > maxSnapDistance ||
-          metersBetween(leg.at(-1),stops[i + 1]) > maxSnapDistance ||
+      if (leg.length < 2 || metersBetween(leg[0],stops[i].point) > stops[i].snapDistance ||
+          metersBetween(leg.at(-1),stops[i + 1].point) > stops[i + 1].snapDistance ||
           (i && metersBetween(legs[i - 1].at(-1),leg[0]) > maxLegGap)) return null;
     }
     const line = legs.flat();
@@ -72,7 +77,7 @@ function routeCandidate(trip, locations) {
         if (!inArea([lat + dLat * step / steps, lng + dLng * step / steps])) return null;
       }
     }
-    return {encoded:JSON.stringify(shapes),shapes,line,distance,duration};
+    return {encoded:JSON.stringify(shapes),shapes,legs,line,distance,duration};
   } catch {
     return null;
   }
@@ -101,13 +106,16 @@ export function durationMinutes(route) {
   return Math.max(1, Math.round(route.duration / 60));
 }
 
+export function improvesExposure(route, reference) {
+  if (!route.exposure || !reference.exposure) return false;
+  const meaningful = Math.max(50, Math.min(150, reference.exposure.nearby * 0.2));
+  return route.exposure.weighted < reference.exposure.weighted &&
+    reference.exposure.nearby - route.exposure.nearby >= meaningful;
+}
+
 export function compareRoutes(routes) {
   const fastest = routes[0];
-  if (!fastest.exposure) return {fastest};
-  const meaningful = Math.max(50, Math.min(150, fastest.exposure.nearby * 0.2));
-  const alternatives = routes.slice(1).filter(route => route.exposure &&
-    route.exposure.weighted < fastest.exposure.weighted && fastest.exposure.nearby - route.exposure.nearby >= meaningful
-  );
+  const alternatives = routes.slice(1).filter(route => improvesExposure(route,fastest));
   alternatives.sort((a,b) => a.exposure.weighted - b.exposure.weighted || a.exposure.nearby - b.exposure.nearby || a.duration - b.duration);
   const quieter = alternatives[0];
   if (!quieter) return {fastest};

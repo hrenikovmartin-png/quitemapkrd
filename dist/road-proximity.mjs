@@ -25,7 +25,11 @@ export function createRoadIndex(data) {
   }
   const [lat,lng] = data.origin;
   const longitudeScale = Math.cos(lat * Math.PI / 180) * metersPerDegree;
-  return {cells, project:point => [(point[1] - lng) * longitudeScale,(point[0] - lat) * metersPerDegree]};
+  return {
+    cells,
+    project:point => [(point[1] - lng) * longitudeScale,(point[0] - lat) * metersPerDegree],
+    unproject:([x,y]) => [lat + y / metersPerDegree,lng + x / longitudeScale]
+  };
 }
 
 function cell(value) {

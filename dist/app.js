@@ -34,7 +34,8 @@ const categories = {
   library: {label:'Библиотеки', name:'Библиотека'},
   forest: {label:'Природа', name:'Природа'},
   cafe: {label:'Кафе', name:'Кафе'},
-  walk: {label:'Прогулки', name:'Прогулка', icon:'map'}
+  walk: {label:'Прогулки', name:'Прогулка', icon:'map'},
+  pin: {label:'Мои метки', name:'Моя метка', icon:'pin'}
 };
 const center = [45.052,39.006];
 const outsideArea = 'Выберите точку в пределах Краснодара.';
@@ -61,13 +62,17 @@ let activeCategory = 'all';
 let savedOnly = false;
 let selectedId;
 let picking = false;
+let pinPicking = false;
+let pinDraft;
 let routePicking = false;
 let routeDestination;
+let routeWaypoints = [];
 let routeRequest;
 let routeLayer;
 let roadIndexRequest;
 let addressRequest;
 let destinationMarker;
+let waypointMarkers;
 let locationAttempt = 0;
 let toastTimer;
 let userMarker;
@@ -85,14 +90,14 @@ map.attributionControl.addAttribution('Данные о дорогах: <a href="
 
 let tileWarning = false;
 tiles.on('tileerror', () => {
-  if (!picking && !routePicking && !tileWarning) {
+  if (!picking && !pinPicking && !routePicking && !tileWarning && el('route-panel').hidden) {
     tileWarning = true;
     el('map-message').textContent = 'Часть карты не загрузилась. Список мест по-прежнему доступен.';
     el('map-message').hidden = false;
   }
 });
 tiles.on('tileload', () => {
-  if (tileWarning && !picking && !routePicking) {
+  if (tileWarning && !picking && !pinPicking && !routePicking) {
     tileWarning = false;
     el('map-message').hidden = true;
   }
@@ -166,7 +171,7 @@ function render() {
   const savedCount = [...custom, ...seed].filter(place => favorites.includes(place.id)).length;
   el('saved-count').hidden = !savedCount;
   el('saved-count').textContent = savedCount;
-  el('list-title').textContent = savedOnly ? 'Избранное' : 'Места на карте';
+  el('list-title').textContent = savedOnly ? 'Избранное' : activeCategory === 'pin' ? 'Мои метки' : 'Места на карте';
   el('count').textContent = places.length;
   renderCategories();
   markers.clearLayers();
@@ -183,8 +188,10 @@ function render() {
     article.className = 'place' + (chosen ? ' selected' : '');
     const name = escapeText(place.name);
     const score = catalogScore(place);
+    const pin = place.category === 'pin';
+    const thumbnail = pin ? '<div class="pin-thumbnail">' + icon('pin') + '</div>' : '<img src="' + imagePath(place) + '" alt="">';
     const scoreBadge = score === null ? '<span>Требует проверки</span>' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + '</span>';
-    article.innerHTML = `<img src="${imagePath(place)}" alt=""><div><div class="meta">${scoreBadge}<span>·</span><span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
+    article.innerHTML = `${thumbnail}<div><div class="meta">${pin ? '' : scoreBadge + '<span>·</span>'}<span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
     article.tabIndex = 0;
     article.setAttribute('aria-label', name);
     article.addEventListener('click', () => openDetails(place));
@@ -203,7 +210,7 @@ function render() {
     el('places').append(article);
     const marker = L.marker([place.lat,place.lng], {
       riseOnHover:true,
-      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${scoreClass(score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${score === null ? '' : scoreText(score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
+      icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${pin ? 'personal-pin' : scoreClass(score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${score === null ? '' : scoreText(score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
       title:place.name, alt:place.name, zIndexOffset:chosen ? 800 : 0
     }).addTo(markers);
     marker.on('click', event => { if (!handleMapPoint(event.latlng)) openDetails(place); });
@@ -214,25 +221,36 @@ function openDetails(place) {
   render();
   map.panTo([place.lat,place.lng]);
   const score = catalogScore(place);
+  const pin = place.category === 'pin';
+  const thumbnail = pin ? '' : '<img class="detail-image" src="' + imagePath(place) + '" alt="">';
+  const pinActions = pin ? '<div class="detail-actions pin-actions"><button type="button" class="secondary" id="edit-pin">Переименовать</button><button type="button" class="secondary" id="delete-pin">Удалить метку</button></div>' : '';
   const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + place.observation_count);
   const source = place.source_url ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
-  el('details-body').innerHTML = `<img class="detail-image" src="${imagePath(place)}" alt=""><div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p><p>${rating} · ${categories[place.category].name}</p><p>${escapeText(place.description)}</p>${source}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div></div>`;
+  el('details-body').innerHTML = `${thumbnail}<div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p>${pin ? '' : '<p>' + rating + ' · ' + categories[place.category].name + '</p>'}<p>${escapeText(place.description)}</p>${source}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div>${pinActions}</div>`;
   el('detail-route').onclick = () => beginRoute(place);
   el('detail-favorite').onclick = () => toggleFavorite(place);
+  if (pin) {
+    el('edit-pin').onclick = () => {
+      el('details').close();
+      editPin(place);
+    };
+    el('delete-pin').onclick = () => deletePin(place);
+  }
   el('details').showModal();
 }
 function setRoutePicking(enabled) {
   routePicking = enabled;
   el('route-pick').setAttribute('aria-pressed', String(enabled));
   el('route-pick').textContent = enabled ? 'Отменить выбор' : 'Старт на карте';
-  el('map').style.cursor = enabled ? 'crosshair' : '';
+  el('map').style.cursor = enabled || pinPicking || picking ? 'crosshair' : '';
   if (enabled) el('route-status').textContent = 'Нажмите на карту, чтобы выбрать точку старта.';
   else if (el('route-status').textContent.startsWith('Нажмите на карту')) {
     el('route-status').textContent = 'Выберите точку старта.';
   }
 }
 function handleMapPoint(point) {
-  if (picking) finishPicking(point);
+  if (pinPicking) placePin(point);
+  else if (picking) finishPicking(point);
   else if (routePicking) {
     const start = [point.lat, point.lng];
     if (inArea(start)) buildRoute(start);
@@ -255,12 +273,59 @@ function resetRouteDisplay() {
   el('route-fast').onclick = null;
   el('route-quiet').onclick = null;
 }
+function renderWaypoints() {
+  const available = custom.filter(place => place.category === 'pin' && place.id !== routeDestination?.id && !routeWaypoints.some(stop => stop.id === place.id));
+  const select = el('waypoint-select');
+  select.replaceChildren(new Option('Выбрать метку',''), ...available.map(place => new Option(place.name,place.id)));
+  select.disabled = !available.length || routeWaypoints.length >= 5;
+  el('route-via').hidden = !routeDestination || (!routeWaypoints.length && !available.length);
+  const items = el('route-stops');
+  items.replaceChildren();
+  waypointMarkers?.remove();
+  waypointMarkers = L.layerGroup().addTo(map);
+  routeWaypoints.forEach((place, index) => {
+    const row = document.createElement('li');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Убрать остановку ' + place.name);
+    remove.onclick = () => {
+      routeWaypoints = routeWaypoints.filter(stop => stop.id !== place.id);
+      updateWaypoints();
+      select.focus();
+    };
+    row.append(place.name, remove);
+    items.append(row);
+    L.marker([place.lat,place.lng], {
+      interactive:false, keyboard:false, zIndexOffset:1000,
+      icon:L.divIcon({className:'waypoint-number',html:String(index + 1),iconSize:[25,25],iconAnchor:[12,12]})
+    }).addTo(waypointMarkers);
+  });
+}
+function updateWaypoints() {
+  setPinPicking(false);
+  routeRequest?.abort();
+  routeRequest = undefined;
+  locationAttempt++;
+  el('route-location').disabled = false;
+  resetRouteDisplay();
+  renderWaypoints();
+  setRoutePicking(true);
+}
+el('waypoint-select').onchange = event => {
+  const place = custom.find(pin => pin.category === 'pin' && pin.id === event.target.value);
+  if (!place || routeWaypoints.length >= 5) return;
+  routeWaypoints = [...routeWaypoints,place];
+  updateWaypoints();
+};
 function clearRoute() {
   clearAddressSearch();
   setRoutePicking(false);
   routeRequest?.abort();
   routeRequest = undefined;
   routeDestination = undefined;
+  routeWaypoints = [];
+  renderWaypoints();
   destinationMarker?.remove();
   destinationMarker = undefined;
   resetRouteDisplay();
@@ -269,7 +334,10 @@ function clearRoute() {
   el('route-panel').hidden = true;
 }
 function openRoutePanel() {
+  setPinPicking(false);
   clearRoute();
+  el('map-message').hidden = true;
+  tileWarning = false;
   el('route-address').value = '';
   el('route-destination').hidden = true;
   el('route-actions').hidden = true;
@@ -286,6 +354,8 @@ function chooseDestination(place) {
   locationAttempt++;
   el('route-location').disabled = false;
   routeDestination = place;
+  routeWaypoints = [];
+  renderWaypoints();
   el('route-destination').textContent = 'Куда: ' + place.name;
   el('route-destination').hidden = false;
   el('route-actions').hidden = false;
@@ -316,11 +386,12 @@ async function valhalla(action, parameters, signal) {
 }
 async function inspectRoads(route, signal) {
   try {
-    const result = await valhalla('trace_attributes', {
-      costing:'pedestrian', shape_match:'edge_walk', encoded_polyline:route.encoded,
+    const results = await Promise.all(route.shapes.map(encoded => valhalla('trace_attributes', {
+      costing:'pedestrian', shape_match:'edge_walk', encoded_polyline:encoded,
       filters:{action:'include',attributes:['edge.length','edge.road_class','edge.use']}
-    }, signal);
-    const edges = result.edges;
+    }, signal)));
+    if (!results.every(result => result.edges?.length)) return null;
+    const edges = results.flatMap(result => result.edges);
     return edges?.length && edges.every(edge => Number.isFinite(edge.length) && edge.road_class && edge.use) ? roadExposure(edges) : null;
   } catch {
     return null;
@@ -406,7 +477,7 @@ async function buildRoute(start) {
   const roadIndex = loadRoadIndex();
   try {
     const responses = (await Promise.allSettled(['fast','quiet'].map(profile =>
-      valhalla('route', routingParameters(start, destination, profile), controller.signal)
+      valhalla('route', routingParameters(start, destination, profile, routeWaypoints), controller.signal)
     ))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
     if (routeRequest !== controller) return;
     if (!responses.some(response => response.trip)) {
@@ -494,8 +565,12 @@ el('address-form').addEventListener('submit', async event => {
   }
 });
 el('clear-route').onclick = clearRoute;
-el('route-pick').onclick = () => setRoutePicking(!routePicking);
+el('route-pick').onclick = () => {
+  setPinPicking(false);
+  setRoutePicking(!routePicking);
+};
 el('route-location').onclick = () => {
+  setPinPicking(false);
   if (!navigator.geolocation) { notify('Геолокация недоступна в этом браузере'); return; }
   setRoutePicking(false);
   routeRequest?.abort();
@@ -522,6 +597,7 @@ function setExpanded(expanded) {
   requestAnimationFrame(() => map.invalidateSize());
 }
 function switchSection(onlySaved) {
+  setPinPicking(false);
   if (onlySaved !== savedOnly) {
     el('query').value = '';
     activeCategory = 'all';
@@ -546,6 +622,7 @@ el('explore').onclick = () => {
 };
 el('saved').onclick = () => switchSection(true);
 el('toggle-view').onclick = () => {
+  setPinPicking(false);
   if (picking) {
     finishPicking();
     return;
@@ -586,6 +663,7 @@ form.elements.lat.max = area.north;
 form.elements.lng.min = area.west;
 form.elements.lng.max = area.east;
 el('add').onclick = () => {
+  setPinPicking(false);
   setRoutePicking(false);
   form.reset();
   el('place-dialog').showModal();
@@ -613,7 +691,8 @@ el('pick').onclick = () => {
 map.on('click', event => handleMapPoint(event.latlng));
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (picking) finishPicking();
+  if (pinPicking) setPinPicking(false);
+  else if (picking) finishPicking();
   else if (routePicking) setRoutePicking(false);
 });
 form.addEventListener('submit', event => {
@@ -629,9 +708,7 @@ form.addEventListener('submit', event => {
   }
   const place = {...data, id:crypto.randomUUID?.() || String(Date.now()), created:Date.now(), lat:Number(data.lat), lng:Number(data.lng), score:Number(data.score)};
   if (!inArea([place.lat, place.lng])) { notify(outsideArea); return; }
-  const next = [place, ...custom, ...load('places').filter(saved => !inArea([saved.lat, saved.lng]))];
-  if (!persist('places', next)) return;
-  custom = [place, ...custom];
+  if (!saveCustom([place,...custom])) return;
   el('place-dialog').close();
   savedOnly = false;
   activeCategory = 'all';
@@ -640,6 +717,74 @@ form.addEventListener('submit', event => {
   openDetails(place);
   notify('Место добавлено на карту');
 });
+function setPinPicking(enabled) {
+  if (pinPicking === enabled) return;
+  pinPicking = enabled;
+  const button = el('add-pin');
+  const label = enabled ? 'Отменить установку метки' : 'Поставить метку';
+  button.setAttribute('aria-pressed', String(enabled));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  const message = el('map-message');
+  if (enabled) message.textContent = 'Выберите точку для метки на карте.';
+  message.hidden = !enabled;
+  el('map').style.cursor = enabled || routePicking || picking ? 'crosshair' : '';
+}
+el('add-pin').onclick = () => {
+  if (pinPicking) { setPinPicking(false); return; }
+  setRoutePicking(false);
+  setPinPicking(true);
+};
+function placePin(point) {
+  if (!inArea([point.lat,point.lng])) { notify(outsideArea); return; }
+  setPinPicking(false);
+  editPin({
+    id:crypto.randomUUID?.() || String(Date.now()), created:Date.now(), name:'Новая метка',
+    category:'pin', lat:point.lat, lng:point.lng,
+    address:point.lat.toFixed(5) + ', ' + point.lng.toFixed(5), description:''
+  });
+}
+function editPin(place) {
+  pinDraft = place;
+  const input = el('pin-form').elements.name;
+  input.value = place.name;
+  el('pin-dialog').showModal();
+  input.select();
+}
+function saveCustom(next) {
+  const hidden = load('places').filter(place => !inArea([place.lat,place.lng]));
+  if (!persist('places', [...next,...hidden])) return false;
+  custom = next;
+  return true;
+}
+el('pin-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = event.currentTarget.elements.name;
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  const pin = {...pinDraft,name};
+  if (!saveCustom([pin,...custom.filter(place => place.id !== pin.id)])) return;
+  if (routeDestination?.id === pin.id) {
+    routeDestination = pin;
+    el('route-destination').textContent = 'Куда: ' + pin.name;
+  }
+  routeWaypoints = routeWaypoints.map(place => place.id === pin.id ? pin : place);
+  renderWaypoints();
+  el('pin-dialog').close();
+  savedOnly = false;
+  activeCategory = 'pin';
+  el('query').value = '';
+  openDetails(pin);
+  notify('Метка сохранена');
+});
+function deletePin(place) {
+  if (!saveCustom(custom.filter(pin => pin.id !== place.id))) return;
+  if (routeDestination?.id === place.id || routeWaypoints.some(pin => pin.id === place.id)) clearRoute();
+  else renderWaypoints();
+  el('details').close();
+  render();
+  notify('Метка удалена');
+}
 setExpanded(false);
 render();
 

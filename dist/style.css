@@ -123,3 +123,16 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .route-options .secondary{white-space:normal;line-height:1.25}
 .route-options .secondary[aria-pressed=true]{background:#cfdfc0;box-shadow:inset 0 0 0 1px #769167}
 #route-comparison{font-size:13px;color:#42583d;margin-bottom:10px}
+.pin.personal-pin,.pin-thumbnail{background:#dce7fa;color:#345778}
+.pin.personal-pin{width:34px;margin-inline:auto}
+.pin-thumbnail{height:69px;border-radius:7px;display:grid;place-items:center}
+.pin-thumbnail svg{width:24px;height:24px}
+#add-pin[aria-pressed=true]{background:#dce7fa;color:#345778}
+.pin-actions{margin-top:9px}
+.route-via{font-size:13px;margin:6px 0}
+.route-via select{max-width:100%;margin-left:4px;padding:4px 5px;color:#30462b;background:#e4edda;border:1px solid #cbd4c2;border-radius:6px}
+.route-via ol{margin:0 0 6px;padding-left:22px}
+.route-via li button{margin-left:6px;background:#e4edda;color:#30462b;border-radius:4px}
+.waypoint-number{background:#345778;color:#fff;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+
+.map-message{pointer-events:none}

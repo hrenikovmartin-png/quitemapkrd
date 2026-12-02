@@ -1,13 +1,13 @@
 import {inArea} from './city-area.mjs';
 
-export function routingParameters(start, destination, profile) {
+export function routingParameters(start, destination, profile, waypoints = []) {
   return {
-    locations:[{lat:start[0],lon:start[1]},{lat:destination.lat,lon:destination.lng}],
+    locations:[{lat:start[0],lon:start[1]}, ...[...waypoints,destination].map(point => ({lat:point.lat,lon:point.lng}))],
     costing:'pedestrian',
     units:'kilometers',
     shape_format:'polyline6',
     ...(profile === 'quiet' && {
-      alternates:2,
+      ...(!waypoints.length && {alternates:2}),
       costing_options:{pedestrian:{walkway_factor:0.65,sidewalk_factor:0.95,use_living_streets:1}}
     })
   };
@@ -37,10 +37,10 @@ function decodeShape(encoded) {
 }
 
 export function routeCandidate(trip) {
-  const encoded = trip?.legs?.[0]?.shape;
-  if (typeof encoded !== 'string' || !Number.isFinite(trip.summary?.length) || !Number.isFinite(trip.summary?.time)) return null;
+  const shapes = trip?.legs?.map(leg => leg.shape);
+  if (!shapes?.length || !shapes.every(shape => typeof shape === 'string') || !Number.isFinite(trip.summary?.length) || !Number.isFinite(trip.summary?.time)) return null;
   try {
-    const line = decodeShape(encoded);
+    const line = shapes.flatMap(decodeShape);
     if (line.length < 2 || !line.every(inArea)) return null;
     // Some road edges have few geometry points. Check intermediate points near the city boundary too.
     for (let i = 1; i < line.length; i++) {
@@ -52,7 +52,7 @@ export function routeCandidate(trip) {
         if (!inArea([lat + dLat * step / steps, lng + dLng * step / steps])) return null;
       }
     }
-    return {encoded,line,distance:trip.summary.length,duration:trip.summary.time};
+    return {encoded:shapes.join("|"),shapes,line,distance:trip.summary.length,duration:trip.summary.time};
   } catch {
     return null;
   }

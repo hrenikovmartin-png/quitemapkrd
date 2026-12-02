@@ -1,4 +1,6 @@
 import {area, inArea} from './city-area.mjs';
+import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes} from './route-model.mjs';
+import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -63,6 +65,7 @@ let routePicking = false;
 let routeDestination;
 let routeRequest;
 let routeLayer;
+let roadIndexRequest;
 let addressRequest;
 let destinationMarker;
 let locationAttempt = 0;
@@ -78,6 +81,7 @@ const tiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
   maxZoom:19, bounds, noWrap:true
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
+map.attributionControl.addAttribution('Данные о дорогах: <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>');
 
 let tileWarning = false;
 tiles.on('tileerror', () => {
@@ -243,6 +247,14 @@ function clearAddressSearch() {
   el('address-results').hidden = true;
   el('address-results').replaceChildren();
 }
+function resetRouteDisplay() {
+  routeLayer?.remove();
+  routeLayer = undefined;
+  el('route-options').hidden = true;
+  el('route-comparison').hidden = true;
+  el('route-fast').onclick = null;
+  el('route-quiet').onclick = null;
+}
 function clearRoute() {
   clearAddressSearch();
   setRoutePicking(false);
@@ -251,8 +263,7 @@ function clearRoute() {
   routeDestination = undefined;
   destinationMarker?.remove();
   destinationMarker = undefined;
-  routeLayer?.remove();
-  routeLayer = undefined;
+  resetRouteDisplay();
   locationAttempt++;
   el('route-location').disabled = false;
   el('route-panel').hidden = true;
@@ -270,8 +281,7 @@ function chooseDestination(place) {
   clearAddressSearch();
   routeRequest?.abort();
   routeRequest = undefined;
-  routeLayer?.remove();
-  routeLayer = undefined;
+  resetRouteDisplay();
   destinationMarker?.remove();
   locationAttempt++;
   el('route-location').disabled = false;
@@ -289,36 +299,13 @@ function beginRoute(place) {
   openRoutePanel();
   chooseDestination(place);
 }
-function decodeShape(encoded) {
-  let index = 0;
-  let latitude = 0;
-  let longitude = 0;
-  function delta() {
-    let value = 0;
-    let shift = 0;
-    for (; index < encoded.length && shift < 35; shift += 5) {
-      const chunk = encoded.charCodeAt(index++) - 63;
-      if (chunk < 0 || chunk > 63) break;
-      value |= (chunk & 31) << shift;
-      if (chunk < 32) return value & 1 ? ~(value >>> 1) : value >>> 1;
-    }
-    throw new Error('Invalid route geometry');
-  }
-  const points = [];
-  while (index < encoded.length) {
-    latitude += delta();
-    longitude += delta();
-    points.push([latitude / 1e6, longitude / 1e6]);
-  }
-  return points;
-}
 const roadWeights = {motorway:5,trunk:5,primary:4,secondary:3,tertiary:1.5};
 const separatePaths = new Set(['footway','path','pedestrian','steps','cycleway','living_street']);
 function roadExposure(edges) {
   return edges.reduce((total, edge) => {
     const weight = separatePaths.has(edge.use) ? 0 : (roadWeights[edge.road_class] || 0);
-    return {weighted:total.weighted + edge.length * weight, busy:total.busy + (weight >= 3 ? edge.length : 0)};
-  }, {weighted:0,busy:0});
+    return {weighted:total.weighted + edge.length * weight * 1000, nearby:total.nearby + (weight >= 3 ? edge.length * 1000 : 0)};
+  }, {weighted:0,nearby:0});
 }
 async function valhalla(action, parameters, signal) {
   const json = JSON.stringify(parameters);
@@ -339,14 +326,70 @@ async function inspectRoads(route, signal) {
     return null;
   }
 }
-function routeCandidate(trip) {
-  const encoded = trip?.legs?.[0]?.shape;
-  if (typeof encoded !== 'string' || !Number.isFinite(trip.summary?.length) || !Number.isFinite(trip.summary?.time)) return null;
-  const line = decodeShape(encoded);
-  return line.length >= 2 && line.every(inArea) ? {encoded,line,distance:trip.summary.length,duration:trip.summary.time} : null;
+function loadRoadIndex() {
+  if (!roadIndexRequest) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    roadIndexRequest = fetch(new URL('./major-roads.json?v=20261122', import.meta.url), {signal:controller.signal})
+      .then(response => {
+        if (!response.ok) throw new Error('Road data unavailable');
+        return response.json();
+      })
+      .then(createRoadIndex)
+      .catch(() => {
+        roadIndexRequest = undefined;
+        return null;
+      })
+      .finally(() => clearTimeout(timeout));
+  }
+  return roadIndexRequest;
 }
 function formatDistance(kilometers) {
   return kilometers >= 1 ? kilometers.toLocaleString('ru-RU', {maximumFractionDigits:1}) + ' км' : Math.round(kilometers * 1000) + ' м';
+}
+function formatExposure(meters) {
+  return formatDistance(Math.round(meters / 10) / 100);
+}
+function durationMinutes(route) {
+  return Math.max(1, Math.round(route.duration / 60));
+}
+function drawRoute(route, mode, nearbyMode) {
+  setRoutePicking(false);
+  routeLayer?.remove();
+  const color = mode === 'fast' ? '#3d6087' : '#356343';
+  const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false});
+  const path = L.polyline(route.line, {color, weight:5, interactive:false});
+  const startMarker = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false});
+  routeLayer = L.featureGroup([outline, path, startMarker]).addTo(map);
+  const summary = formatDistance(route.distance) + ' · около ' + durationMinutes(route) + ' мин пешком';
+  const roads = route.exposure ? ' · ' + formatExposure(route.exposure.nearby) + (nearbyMode ? ' рядом с крупными дорогами' : ' вдоль крупных дорог') : '';
+  el('route-status').textContent = summary + roads;
+  const panelPadding = el('route-panel').offsetHeight + (mobile.matches ? 77 : 91);
+  map.fitBounds(path.getBounds(), {paddingTopLeft:[32,Math.min(panelPadding,map.getSize().y * 0.52)],paddingBottomRight:[52,45],maxZoom:17});
+}
+function showRouteComparison({fastest,quieter}, nearbyMode) {
+  if (!quieter) {
+    drawRoute(fastest, 'single', nearbyMode);
+    return;
+  }
+  const fast = el('route-fast');
+  const quiet = el('route-quiet');
+  const comparison = el('route-comparison');
+  const extra = durationMinutes(quieter) - durationMinutes(fastest);
+  const saved = formatExposure(fastest.exposure.nearby - quieter.exposure.nearby);
+  comparison.textContent = 'Тихий вариант: на ' + extra + ' мин дольше, на ' + saved + ' меньше ' + (nearbyMode ? 'рядом с крупными дорогами.' : 'вдоль крупных дорог.');
+  comparison.hidden = false;
+  el('route-options').hidden = false;
+  fast.textContent = 'Быстрее · ' + durationMinutes(fastest) + ' мин';
+  quiet.textContent = 'Тише · ' + durationMinutes(quieter) + ' мин';
+  function select(mode) {
+    fast.setAttribute('aria-pressed', String(mode === 'fast'));
+    quiet.setAttribute('aria-pressed', String(mode === 'quiet'));
+    drawRoute(mode === 'fast' ? fastest : quieter, mode, nearbyMode);
+  }
+  fast.onclick = () => select('fast');
+  quiet.onclick = () => select('quiet');
+  select('quiet');
 }
 async function buildRoute(start) {
   const destination = routeDestination;
@@ -355,48 +398,34 @@ async function buildRoute(start) {
   locationAttempt++;
   el('route-location').disabled = false;
   routeRequest?.abort();
-  routeLayer?.remove();
-  routeLayer = undefined;
+  resetRouteDisplay();
   const controller = new AbortController();
   routeRequest = controller;
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 14000);
   el('route-status').textContent = 'Строим маршрут…';
-  const [lat, lon] = start;
+  const roadIndex = loadRoadIndex();
   try {
-    const response = await valhalla('route', {
-      locations:[{lat,lon},{lat:destination.lat,lon:destination.lng}],
-      costing:'pedestrian',units:'kilometers',alternates:2,
-      costing_options:{pedestrian:{walkway_factor:0.65,sidewalk_factor:0.95,use_living_streets:1}},
-      shape_format:'polyline6'
-    }, controller.signal);
+    const responses = (await Promise.allSettled(['fast','quiet'].map(profile =>
+      valhalla('route', routingParameters(start, destination, profile), controller.signal)
+    ))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
     if (routeRequest !== controller) return;
-    if (response.error_code === 442 || response.error_code === 171) {
+    if (!responses.some(response => response.trip)) {
+      if (!responses.some(response => response.error_code === 442 || response.error_code === 171)) throw new Error('Routing failure');
       el('route-status').textContent = 'Пеший маршрут не найден. Попробуйте выбрать старт ближе к дороге.';
       return;
     }
-    if (!response.trip) throw new Error('Routing failure');
-    const candidates = [response.trip, ...(response.alternates || []).map(alternate => alternate.trip)].map(routeCandidate).filter(Boolean);
+    const candidates = collectRoutes(responses);
     if (!candidates.length) {
-      el('route-status').textContent = 'Маршрут выходит за пределы карты. Выберите другую точку старта.';
+      el('route-status').textContent = 'Пеший маршрут в пределах Краснодара не найден. Выберите другую точку старта.';
       return;
     }
-    const shortest = Math.min(...candidates.map(route => route.distance));
-    const reasonable = candidates.filter(route => route.distance <= shortest + Math.max(0.45, shortest * 0.4));
-    const scored = await Promise.all(reasonable.map(async route => ({...route, exposure:await inspectRoads(route,controller.signal)})));
+    const index = await roadIndex;
     if (routeRequest !== controller) return;
-    const ranked = scored.filter(route => route.exposure).sort((a,b) =>
-      a.exposure.busy - b.exposure.busy || a.exposure.weighted - b.exposure.weighted || a.distance - b.distance
-    );
-    const route = ranked[0] || reasonable[0];
-    const {line} = route;
-    const outline = L.polyline(line, {color:'#fff', weight:9, interactive:false});
-    const path = L.polyline(line, {color:'#356343', weight:5, interactive:false});
-    const startMarker = L.circleMarker(line[0], {radius:7,color:'#fff',weight:2,fillColor:'#356343',fillOpacity:1,interactive:false});
-    routeLayer = L.featureGroup([outline, path, startMarker]).addTo(map);
-    map.fitBounds(path.getBounds(), {paddingTopLeft:[32, el('route-panel').offsetHeight + (mobile.matches ? 77 : 91)],paddingBottomRight:[52,45],maxZoom:17});
-    const summary = formatDistance(route.distance) + ' · около ' + Math.max(1, Math.round(route.duration / 60)) + ' мин пешком';
-    const roads = route.exposure ? ' · ' + formatDistance(route.exposure.busy) + ' вдоль крупных дорог' : '';
-    el('route-status').textContent = summary + roads;
+    const eligible = eligibleRoutes(candidates);
+    const scored = index ? eligible.map(route => ({...route, exposure:estimateRoadExposure(route.line,index)})) :
+      await Promise.all(eligible.map(async route => ({...route, exposure:await inspectRoads(route,controller.signal)})));
+    if (routeRequest !== controller) return;
+    showRouteComparison(compareRoutes(scored), Boolean(index));
   } catch {
     if (routeRequest === controller) el('route-status').textContent = 'Сервис маршрутов недоступен. Попробуйте ещё раз.';
   } finally {

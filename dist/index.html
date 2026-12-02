@@ -24,7 +24,7 @@
     <h1>Найди своё<br><em>тихое место.</em></h1>
     <p>Парки, читальные залы и укромные уголки города, где можно выдохнуть.</p>
     <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
-    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Тихий маршрут до адреса</button>
+    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Пеший маршрут до адреса</button>
     <div id="categories" class="categories" aria-label="Категории"></div>
   </div>
   <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
@@ -35,7 +35,7 @@
   <div id="map"></div>
   <div class="map-top"><div class="map-label"><span data-icon="layers"></span><div><b>Карта тишины</b><small>Краснодар</small></div></div><button id="toggle-view" class="map-button mobile-toggle" aria-pressed="false"><span data-icon="list"></span> Список</button></div>
   <div id="route-panel" class="route-panel" hidden>
-    <div class="dialog-head"><b>Тихий маршрут</b><button id="clear-route" type="button" class="close" aria-label="Закрыть маршрут"><span data-icon="x"></span></button></div>
+    <div class="dialog-head"><b>Пеший маршрут</b><button id="clear-route" type="button" class="close" aria-label="Закрыть маршрут"><span data-icon="x"></span></button></div>
     <form id="address-form" class="address-form" role="search">
       <input id="route-address" type="search" minlength="3" maxlength="160" placeholder="Улица и номер дома" aria-label="Адрес назначения" required>
       <button class="secondary" type="submit">Найти</button>
@@ -43,9 +43,14 @@
     <p id="address-status" role="status" hidden></p>
     <div id="address-results" class="address-results" hidden></div>
     <p id="route-destination" hidden></p>
+    <div id="route-options" class="route-options" role="group" aria-label="Варианты пешего маршрута" hidden>
+      <button id="route-fast" type="button" class="secondary" aria-pressed="false"></button>
+      <button id="route-quiet" type="button" class="secondary" aria-pressed="false"></button>
+    </div>
     <p id="route-status" role="status"></p>
+    <p id="route-comparison" hidden></p>
     <div id="route-actions" class="route-actions" hidden><button id="route-pick" class="secondary" type="button" aria-pressed="false">Старт на карте</button><button id="route-location" class="secondary" type="button">От меня</button></div>
-    <small>Тишина оценивается по типам дорог и дорожек OpenStreetMap.</small>
+    <small>Тишина оценивается по карте дорог.</small>
   </div>
   <div class="map-controls"><button id="locate" class="map-button" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
   <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span><span><i class="unverified"></i> Требует проверки</span></div>

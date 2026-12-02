@@ -1,0 +1,22 @@
+[
+  {"id":"S01","group":"short","places":["kr-park","osm-way-1239413991"]},
+  {"id":"S02","group":"short","places":["osm-relation-8104725","osm-relation-8104724"]},
+  {"id":"S03","group":"short","places":["osm-way-488311414","osm-node-722672239"]},
+  {"id":"S04","group":"short","places":["osm-way-37376881","osm-node-5155595598"]},
+  {"id":"S05","group":"short","places":["osm-way-577797300","osm-node-2095816773"]},
+  {"id":"S06","group":"short","places":["osm-way-482717082","osm-node-343629728"]},
+  {"id":"C01","group":"city","places":["osm-way-172484925","osm-relation-8104725"]},
+  {"id":"C02","group":"city","places":["osm-way-1489200250","osm-node-6331029085"]},
+  {"id":"C03","group":"city","places":["osm-way-473773007","kr-garden"]},
+  {"id":"C04","group":"city","places":["osm-relation-1174381","osm-way-488311414"]},
+  {"id":"C05","group":"city","places":["osm-relation-8294137","osm-way-37657916"]},
+  {"id":"C06","group":"city","places":["osm-way-679041203","osm-node-3875796191"]},
+  {"id":"C07","group":"city","places":["osm-way-149299476","osm-way-208715342"]},
+  {"id":"C08","group":"city","places":["osm-relation-11842356","osm-node-1202044162"]},
+  {"id":"M01","group":"stops","places":["kr-city-garden","osm-way-26940896","osm-way-26940686","osm-node-2499658941"]},
+  {"id":"M02","group":"stops","places":["kr-grove","osm-node-3206371437","osm-way-482717082","kr-park"]},
+  {"id":"M03","group":"stops","places":["osm-node-1163189578","osm-way-62234476","osm-way-37376881","osm-way-679010701"]},
+  {"id":"M04","group":"stops","places":["osm-way-35332518","osm-way-488311414","osm-node-1202060566","osm-node-6331029085"]},
+  {"id":"M05","group":"stops","places":["kr-victory","osm-way-188229599","osm-way-577797300","osm-way-172484925"]},
+  {"id":"M06","group":"stops","places":["osm-node-2149980912","osm-way-679016993","osm-way-679041203","osm-node-3875796191"]}
+]

@@ -1,7 +1,7 @@
 import {area, inArea} from './city-area.mjs';
 import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure} from './route-model.mjs?v=quiet-detours';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
-import {findQuietDetours} from './quiet-detours.mjs?v=quiet-detours';
+import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=quiet-corridors';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -512,9 +512,8 @@ async function searchQuietDetours(start,destination,waypoints,locations,fastest,
   const timeout = setTimeout(cancel,3000);
   el('route-status').textContent = 'Проверяем обходы по соседним улицам…';
   try {
-    const results = await Promise.allSettled(trials.map(async ({leg,point}) => {
-      const via = [...waypoints.slice(0,leg),point,...waypoints.slice(leg)];
-      const request = routingParameters(start,destination,'quiet',via);
+    const results = await Promise.allSettled(trials.map(async trial => {
+      const request = detourParameters(start,destination,waypoints,trial);
       const response = await valhalla('route',request,controller.signal);
       return collectRoutes([response],request.locations);
     }));

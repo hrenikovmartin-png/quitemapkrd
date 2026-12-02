@@ -74,9 +74,9 @@ let userMarker;
 const mapArea = document.querySelector('.map-area');
 const mobile = matchMedia('(max-width: 680px)');
 const map = L.map('map', {zoomControl:false, minZoom:3, maxZoom:19, scrollWheelZoom:true}).setView([55.755,37.602],11);
-const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  subdomains:'abcd', maxZoom:19
+const tiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://tile.openstreetmap.de/">OpenStreetMap.de</a>',
+  maxZoom:19
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 

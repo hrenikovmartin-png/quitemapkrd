@@ -206,3 +206,14 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 }
 
 #locate[aria-pressed=true]{background:var(--green);color:var(--on-accent)}
+
+.place.place-preview{background:var(--wash);border-color:var(--green)}
+.pin.pin-preview{outline:2px solid currentColor;outline-offset:3px}
+.route-gps-start{fill:#317ac2;stroke:var(--path-outline)}
+.live-location.location-stale{fill:#657788}
+.live-accuracy.location-stale{stroke:#657788;fill:#657788}
+.location-caption.leaflet-tooltip{background:var(--panel);color:var(--text);border-color:var(--stroke)}
+@media(prefers-reduced-motion:no-preference){
+ .route-point-pulse{animation:route-point-focus .55s ease-out both}
+ @keyframes route-point-focus{from{stroke-width:8}}
+}

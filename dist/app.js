@@ -1,5 +1,5 @@
 import {placePhotos} from './place-photos.mjs?v=local';
-import {area, inArea} from './city-area.mjs?v=route-stages';
+import {area, inArea, segmentInArea} from './city-area.mjs?v=route-stages';
 import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween, collectBackupRoute} from './route-model.mjs?v=route-interface';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
 import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=route-backup';
@@ -91,6 +91,7 @@ let routeDestination;
 let routeWaypoints = [];
 let routeRequest;
 let routeLayer;
+let routeFrame;
 let routeSummary = '';
 let stepHighlight;
 let comparisonOverlay;
@@ -253,6 +254,19 @@ function render() {
       icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${pin ? 'personal-pin' : scoreClass(score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${score === null ? '' : scoreText(score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
       title:place.name, alt:place.name, zIndexOffset:chosen ? 800 : 0
     }).addTo(markers);
+    const pinElement = marker.getElement().firstElementChild;
+    const preview = active => {
+      article.classList.toggle('place-preview',active);
+      pinElement.classList.toggle('pin-preview',active);
+    };
+    article.addEventListener('pointerenter', () => preview(true));
+    article.addEventListener('pointerleave', () => preview(false));
+    article.addEventListener('focusin', () => preview(true));
+    article.addEventListener('focusout', event => {
+      if (!article.contains(event.relatedTarget)) preview(false);
+    });
+    marker.on('mouseover', () => preview(true));
+    marker.on('mouseout', () => preview(false));
     marker.on('click', event => { if (!handleMapPoint(event.latlng,place)) openDetails(place); });
   }
 }
@@ -370,6 +384,7 @@ function resetRouteDisplay() {
   el('route-explanation').hidden = true;
   el('route-explanation').open = false;
   el('route-explanation').ontoggle = null;
+  cancelAnimationFrame(routeFrame);
   routeLayer?.remove();
   routeLayer = undefined;
   startMarker?.setStyle({opacity:1,fillOpacity:1});
@@ -459,12 +474,12 @@ function openRoutePanel() {
   map.invalidateSize();
   el('route-title').focus({preventScroll:true});
 }
-function chooseStart(point,name) {
+function chooseStart(point,name,fromLocation = false) {
   editRoutePoints();
   routeStart = point;
   el('route-start-name').textContent = name;
   startMarker?.remove();
-  startMarker = L.circleMarker(point,{radius:7,color:'#fff',weight:2,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-dot route-quiet-color'}).addTo(map);
+  startMarker = L.circleMarker(point,{radius:7,color:'#fff',weight:2,fillColor:'#356343',fillOpacity:1,interactive:false,className:fromLocation ? 'route-point-pulse route-gps-start' : 'route-point-pulse route-dot route-quiet-color'}).addTo(map);
   syncBuildButton();
 }
 function chooseDestination(place) {
@@ -475,7 +490,7 @@ function chooseDestination(place) {
   routeWaypoints = routeWaypoints.filter(stop => stop.id !== place.id);
   renderWaypoints();
   el('route-destination-name').textContent = place.name;
-  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-appear route-destination-dot'}).addTo(map);
+  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-point-pulse route-destination-dot'}).addTo(map);
   fitRouteView(L.latLngBounds([place.lat,place.lng],[place.lat,place.lng]),map.getZoom());
   syncBuildButton();
 }
@@ -588,12 +603,7 @@ function showDirections(steps,end,gap) {
     }
     button.setAttribute('aria-pressed','false');
     button.onclick = () => {
-      stepHighlight?.remove();
-      for (const other of list.querySelectorAll('button')) other.setAttribute('aria-pressed',String(other === button));
-      stepHighlight = (step.line.length > 1
-        ? L.polyline(step.line,{color:'#d6983c',weight:8,interactive:false})
-        : L.circleMarker(step.line[0],{color:'#d6983c',radius:8,weight:4,interactive:false})).addTo(map);
-      fitRouteView(L.latLngBounds(step.line),Math.max(map.getZoom(),16));
+      highlightRouteSegment(step.line,Math.max(map.getZoom(),16),button);
     };
     row.append(button);
     list.append(row);
@@ -602,7 +612,7 @@ function showDirections(steps,end,gap) {
   arrival.textContent = gap >= 25
     ? 'Пеший путь заканчивается примерно в ' + formatExposure(gap) + ' от точки'
     : 'Финиш: ' + routeDestination.name;
-  arrival.onclick = () => fitRouteView(L.latLngBounds([end]),17);
+  arrival.onclick = () => highlightRouteSegment([end],17);
   const photo = photoFor(routeDestination);
   const preview = el('route-destination-photo');
   preview.innerHTML = photo ? placePhotoMarkup(photo) : '';
@@ -615,15 +625,62 @@ el('route-directions').addEventListener('toggle', event => {
   stepHighlight?.remove();
   for (const button of el('route-steps').querySelectorAll('button')) button.setAttribute('aria-pressed','false');
 });
+function highlightRouteSegment(line,zoom,selectedStep) {
+  stepHighlight?.remove();
+  for (const button of el('route-steps').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',String(button === selectedStep));
+  }
+  const style = {color:'#d6983c',className:'route-segment-highlight',interactive:false};
+  stepHighlight = (line.length > 1
+    ? L.polyline(line,{...style,weight:8})
+    : L.circleMarker(line[0],{...style,radius:10,weight:4,fill:false})).addTo(map);
+  fitRouteView(L.latLngBounds(line),zoom);
+}
+function interpolatePoint(from,to,fraction) {
+  return [from[0] + (to[0] - from[0]) * fraction,from[1] + (to[1] - from[1]) * fraction];
+}
+function revealRoute(line,outline,path) {
+  if (reducedMotion.matches) return;
+  const distances = [0];
+  for (let i = 1; i < line.length; i++) {
+    distances.push(distances[i - 1] + metersBetween(line[i - 1],line[i]));
+  }
+  const total = distances.at(-1);
+  if (!total) return;
+  function show(points) {
+    outline.setLatLngs(points);
+    path.setLatLngs(points);
+  }
+  show([line[0]]);
+  const started = performance.now();
+  let end = 1;
+  function reveal(now) {
+    const fraction = Math.min(1,(now - started) / 950);
+    if (reducedMotion.matches || fraction >= 1) {
+      show(line);
+      return;
+    }
+    const distance = total * fraction;
+    while (end < line.length - 1 && distances[end] <= distance) end++;
+    const ratio = (distance - distances[end - 1]) / (distances[end] - distances[end - 1]);
+    show([...line.slice(0,end),interpolatePoint(line[end - 1],line[end],ratio)]);
+    routeFrame = requestAnimationFrame(reveal);
+  }
+  routeFrame = requestAnimationFrame(reveal);
+}
 function drawRoute(route, mode, nearbyMode) {
   setRoutePicking();
+  cancelAnimationFrame(routeFrame);
   routeLayer?.remove();
   const color = mode === 'fast' ? '#3d6087' : '#356343';
-  const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false,className:'route-outline'});
+  const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false,smoothFactor:0,className:'route-outline'});
   const modeClass = mode === 'fast' ? 'route-fast-color' : 'route-quiet-color';
-  const path = L.polyline(route.line, {color, weight:5, interactive:false,className:'route-appear route-path ' + modeClass});
-  startMarker?.setStyle({opacity:0,fillOpacity:0});
-  const start = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false,className:'route-dot ' + modeClass});
+  const path = L.polyline(route.line, {color, weight:5, interactive:false,smoothFactor:0,className:'route-path ' + modeClass});
+  const gpsStart = startMarker?.options.className.includes('route-gps-start');
+  const startGap = routeStart ? metersBetween(routeStart,route.line[0]) : 0;
+  startMarker?.setStyle(gpsStart && startGap >= 12 ? {opacity:1,fillOpacity:0.65} : {opacity:0,fillOpacity:0});
+  const startClass = gpsStart && startGap < 12 ? 'route-gps-start' : 'route-dot ' + modeClass;
+  const start = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false,className:startClass});
   const end = route.line.at(-1);
   const gap = metersBetween(end,[routeDestination.lat,routeDestination.lng]);
   const finish = L.circleMarker(end,{radius:6,color,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,className:'route-arrival-dot ' + modeClass});
@@ -635,6 +692,7 @@ function drawRoute(route, mode, nearbyMode) {
   showDirections(route.steps,end,gap);
   restoreRouteStatus();
   fitRouteView(path.getBounds(),17);
+  revealRoute(route.line,outline,path);
 }
 function describeExposure(route,nearbyMode) {
   el('route-exposure').textContent = route.exposure
@@ -661,6 +719,12 @@ function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
   const keepPanel = firstRoute?.encoded;
   const apply = (route,mode) => {
     if (keepPanel === route.encoded && routeSummary && routeLayer) {
+      if (mode === 'fast') {
+        routeLayer.eachLayer(layer => {
+          const classes = layer.getElement()?.classList;
+          if (classes?.contains('route-quiet-color')) classes.replace('route-quiet-color','route-fast-color');
+        });
+      }
       describeExposure(route,nearbyMode);
       return;
     }
@@ -689,10 +753,12 @@ function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
     explanation.ontoggle();
   }
   fast.onclick = () => {
+    if (fast.getAttribute('aria-pressed') === 'true') return;
     cancelRouteAttempt();
     select('fast');
   };
   quiet.onclick = () => {
+    if (quiet.getAttribute('aria-pressed') === 'true') return;
     cancelRouteAttempt();
     select('quiet');
   };
@@ -794,7 +860,7 @@ async function buildRoute(start) {
           clearTimeout(backupTimer);
           resetRouteDisplay();
           drawRoute(candidate,'single',false);
-          setRouteNote('Проверяем, есть ли более тихий путь…');
+          setRouteNote('Ищем более тихий вариант…');
         }
       }
       return response;
@@ -959,7 +1025,7 @@ el('route-location').onclick = () => {
   navigator.geolocation.getCurrentPosition(({coords}) => {
     if (attempt !== locationAttempt) return;
     const point = [coords.latitude, coords.longitude];
-    if (inArea(point)) chooseStart(point,'Моё местоположение');
+    if (inArea(point)) chooseStart(point,'Моё местоположение',true);
     else locationError('Ваше местоположение за пределами карты. Выберите старт на карте.');
   }, () => {
     if (attempt !== locationAttempt) return;
@@ -1016,14 +1082,43 @@ el('reset').onclick = () => {
 };
 const locateButton = el('locate');
 let locationWatch;
+let accuracyCircle;
+let locationFrame;
+function clearLocationMarker() {
+  cancelAnimationFrame(locationFrame);
+  userMarker?.remove();
+  accuracyCircle?.remove();
+  userMarker = undefined;
+  accuracyCircle = undefined;
+}
 function stopLocationWatch() {
   const watch = locationWatch;
   locationWatch = undefined;
   if (watch?.id !== undefined) navigator.geolocation.clearWatch(watch.id);
-  userMarker?.remove();
-  userMarker = undefined;
+  clearLocationMarker();
   locateButton.setAttribute('aria-pressed','false');
   locateButton.title = 'Моё местоположение';
+}
+function moveLocationMarker(point) {
+  cancelAnimationFrame(locationFrame);
+  const position = userMarker.getLatLng();
+  const from = [position.lat,position.lng];
+  const distance = metersBetween(from,point);
+  const move = next => {
+    userMarker.setLatLng(next);
+    accuracyCircle?.setLatLng(next);
+  };
+  if (reducedMotion.matches || distance < 1 || distance > 300 || !segmentInArea(from,point)) {
+    move(point);
+    return;
+  }
+  const started = performance.now();
+  function animate(now) {
+    const progress = reducedMotion.matches ? 1 : Math.min(1,(now - started) / 280);
+    move(interpolatePoint(from,point,1 - (1 - progress) ** 2));
+    if (progress < 1) locationFrame = requestAnimationFrame(animate);
+  }
+  locationFrame = requestAnimationFrame(animate);
 }
 locateButton.onclick = () => {
   if (locationWatch) {
@@ -1045,23 +1140,38 @@ locateButton.onclick = () => {
     if (locationWatch !== watch) return;
     const point = [coords.latitude, coords.longitude];
     if (!inArea(point)) {
-      userMarker?.remove();
-      userMarker = undefined;
+      clearLocationMarker();
       if (watch.status !== 'outside') notify('Вы за пределами карты Краснодара.');
       watch.status = 'outside';
       return;
     }
+    const {accuracy} = coords;
+    const hasAccuracy = Number.isFinite(accuracy) && accuracy > 0;
+    if (hasAccuracy) {
+      accuracyCircle ??= L.circle(userMarker?.getLatLng() ?? point,{
+        radius:accuracy,weight:1,color:'#317ac2',fillOpacity:0.11,opacity:0.45,interactive:false,className:'live-accuracy'
+      }).addTo(map).bringToBack();
+      accuracyCircle.setRadius(accuracy);
+      accuracyCircle.getElement()?.classList.remove('location-stale');
+    } else {
+      accuracyCircle?.remove();
+      accuracyCircle = undefined;
+    }
     if (!userMarker) {
       userMarker = L.circleMarker(point, {
         radius:8,color:'#fff',weight:3,fillColor:'#317ac2',fillOpacity:1,className:'live-location'
-      }).addTo(map).bindTooltip('Вы здесь');
+      }).addTo(map);
     } else {
-      userMarker.setLatLng(point).setTooltipContent('Вы здесь');
+      if (watch.status === 'unavailable') userMarker.unbindTooltip();
+      moveLocationMarker(point);
     }
+    userMarker.getElement()?.classList.remove('location-stale');
+    if (!userMarker.getTooltip()) userMarker.bindTooltip('Вы здесь');
+    watch.point = point;
     watch.status = 'active';
     if (!watch.centered) {
       watch.centered = true;
-      map.setView(point,Math.max(map.getZoom(),14),{animate:false});
+      map.setView(point,Math.max(map.getZoom(),14),{reset:true,animate:false});
       notify('Метка будет двигаться вместе с вами. Чтобы остановить, нажмите на прицел ещё раз.');
     }
   }, error => {
@@ -1071,7 +1181,14 @@ locateButton.onclick = () => {
       notify('Разрешите сайту доступ к местоположению в настройках браузера.');
     } else if (watch.status !== 'unavailable') {
       watch.status = 'unavailable';
-      userMarker?.setTooltipContent('Последнее известное местоположение');
+      cancelAnimationFrame(locationFrame);
+      if (userMarker) {
+        userMarker.setLatLng(watch.point);
+        accuracyCircle?.setLatLng(watch.point);
+        userMarker.getElement()?.classList.add('location-stale');
+        accuracyCircle?.getElement()?.classList.add('location-stale');
+        userMarker.unbindTooltip().bindTooltip('Последняя известная позиция',{permanent:true,direction:'top',className:'location-caption'});
+      }
       notify('Сигнал местоположения потерян. Ожидаем обновления.');
     }
   }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});

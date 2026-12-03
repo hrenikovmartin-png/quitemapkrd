@@ -12,6 +12,7 @@ const paths = {
   pin:'<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   sort:'<path d="M4 7h16M7 12h10m-7 5h4"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 4.2 1.8c-1.1.9-1.7 1.4-1.7 2.7m0 3h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -1068,7 +1069,7 @@ el('pick').onclick = () => {
 };
 map.on('click', event => handleMapPoint(event.latlng));
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
+  if (event.key !== 'Escape' || el('help-dialog').open) return;
   if (pinPicking) setPinPicking(false);
   else if (picking) finishPicking();
   else if (routePicking) setRoutePicking();
@@ -1211,4 +1212,30 @@ async function openDemoRoute() {
     if (routeRequest === controller) routeRequest = undefined;
   }
 }
+const helpDialog = el('help-dialog');
+const helpStorageKey = 'quietmap.help.seen';
+function showHelp() {
+  helpDialog.returnValue = '';
+  helpDialog.showModal();
+}
+el('open-help').onclick = showHelp;
+el('help-route').onclick = () => helpDialog.close('route');
+helpDialog.addEventListener('close', () => {
+  try { localStorage.setItem(helpStorageKey,'1'); } catch { /* The guide remains available in this tab. */ }
+  if (helpDialog.returnValue === 'route') {
+    if (el('route-panel').hidden) openRoutePanel();
+    else {
+      if (mobile.matches) setExpanded(true);
+      el('route-title').focus({preventScroll:true});
+    }
+  } else {
+    el('open-help').focus({preventScroll:true});
+  }
+});
+
 if (new URLSearchParams(location.search).get('demo') === '1') openDemoRoute();
+else {
+  let seen = false;
+  try { seen = localStorage.getItem(helpStorageKey) === '1'; } catch { /* Show the guide when preferences are unavailable. */ }
+  if (!seen) showHelp();
+}

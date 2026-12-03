@@ -7,10 +7,10 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=place-photos">
+<link rel="stylesheet" href="style.css?v=route-interface">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=place-photos-local"></script>
+<script type="module" src="app.js?v=route-interface"></script>
 </head>
 <body>
 <header class="top">
@@ -34,7 +34,7 @@
     <h1>Найди своё<br><em>тихое место.</em></h1>
     <p>Парки, читальные залы и укромные уголки города, где можно выдохнуть.</p>
     <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
-    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Пеший маршрут до адреса</button>
+    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Пеший маршрут</button>
     <div id="categories" class="categories" aria-label="Категории"></div>
   </div>
   <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
@@ -44,34 +44,51 @@
 <section class="map-area" aria-label="Карта Краснодара">
   <div id="map"></div>
   <div class="map-top"><div class="map-label"><span data-icon="layers"></span><div><b>Карта тишины</b><small>Краснодар</small></div></div><button id="toggle-view" class="map-button mobile-toggle" aria-pressed="false"><span data-icon="list"></span> Список</button></div>
-  <div id="route-panel" class="route-panel" hidden>
-    <div class="dialog-head"><b>Пеший маршрут</b><button id="clear-route" type="button" class="close" aria-label="Закрыть маршрут"><span data-icon="x"></span></button></div>
-    <form id="address-form" class="address-form" role="search">
-      <input id="route-address" type="search" minlength="3" maxlength="160" placeholder="Улица и номер дома" aria-label="Адрес назначения" required>
-      <button class="secondary" type="submit">Найти</button>
-    </form>
-    <p id="address-status" role="status" hidden></p>
-    <div id="address-results" class="address-results" hidden></div>
-    <p id="route-destination" hidden></p>
-    <button id="route-change-address" class="route-link" type="button" hidden>Изменить адрес</button>
-    <details id="route-via" class="route-via" hidden>
-      <summary>Остановки</summary>
-      <ol id="route-stops" aria-label="Промежуточные остановки"></ol>
-      <label for="waypoint-select">Через метку</label>
-      <select id="waypoint-select"><option value="">Выбрать метку</option></select>
-    </details>
-    <div id="route-options" class="route-options" role="group" aria-label="Варианты пешего маршрута" hidden>
-      <button id="route-fast" type="button" class="secondary" aria-pressed="false"></button>
-      <button id="route-quiet" type="button" class="secondary" aria-pressed="false"></button>
-    </div>
+  <section id="route-panel" class="route-panel" aria-labelledby="route-title" hidden>
+    <div class="dialog-head"><h2 id="route-title" tabindex="-1">Пеший маршрут</h2><button id="clear-route" type="button" class="close" aria-label="Закрыть маршрут"><span data-icon="x"></span></button></div>
     <p id="route-status" role="status"></p>
+    <div id="route-options" class="route-options" role="group" aria-label="Варианты пешего маршрута" hidden>
+      <button id="route-quiet" type="button" class="secondary" aria-pressed="false"></button>
+      <button id="route-fast" type="button" class="secondary" aria-pressed="false"></button>
+    </div>
+    <p id="route-comparison" hidden></p>
+    <p id="route-note" role="status" hidden></p>
+    <details id="route-directions" class="route-details" hidden>
+      <summary>Как идти</summary>
+      <ol id="route-steps"></ol>
+      <p id="route-no-steps" hidden>Пошаговые указания для этого маршрута недоступны. Следуйте линии на карте.</p>
+      <button id="route-arrival" type="button" class="route-link"></button>
+      <div id="route-destination-photo"></div>
+    </details>
+    <details id="route-explanation" class="route-details" hidden><summary>Оценка тишины</summary><p id="route-exposure"></p><p id="route-overlay-legend" hidden>Пунктир — более быстрый путь.</p></details>
     <small id="route-source" hidden></small>
-    <p id="route-arrival" hidden></p>
-    <details id="route-directions" class="route-details" hidden><summary>Как идти</summary><ol id="route-steps"></ol></details>
-    <details id="route-explanation" class="route-details" hidden><summary>Почему этот маршрут?</summary><p id="route-exposure"></p><p id="route-comparison" hidden></p><p id="route-overlay-legend" hidden>Пунктир — более быстрый путь.</p></details>
-    <button id="route-edit-start" class="route-link" type="button" hidden>Изменить старт</button>
-    <div id="route-actions" class="route-actions" hidden><button id="route-pick" class="secondary" type="button" aria-pressed="false">Старт на карте</button><button id="route-location" class="secondary" type="button">От меня</button></div>
-  </div>
+    <details id="route-editor" class="route-details" open>
+      <summary id="route-edit" hidden>Изменить точки и остановки</summary>
+      <div class="route-point">
+        <p id="route-start"><b>Откуда</b><span id="route-start-name">Выберите старт</span></p>
+        <div class="route-actions"><button id="route-pick" class="secondary" type="button" aria-pressed="false">Старт на карте</button><button id="route-location" class="secondary" type="button">От меня</button></div>
+      </div>
+      <div class="route-point">
+        <p id="route-destination"><b>Куда</b><span id="route-destination-name">Выберите назначение</span></p>
+        <div class="route-actions"><button id="route-pick-destination" class="secondary" type="button" aria-pressed="false">Финиш на карте</button><button id="route-change-address" class="secondary" type="button" aria-expanded="false" aria-controls="route-address-search">Найти адрес</button></div>
+        <div id="route-address-search" hidden>
+          <form id="address-form" class="address-form" role="search">
+            <input id="route-address" type="search" minlength="3" maxlength="160" placeholder="Улица и номер дома" aria-label="Адрес назначения" required>
+            <button class="secondary" type="submit">Найти</button>
+          </form>
+          <p id="address-status" role="status" hidden></p>
+          <div id="address-results" class="address-results" hidden></div>
+        </div>
+      </div>
+      <details id="route-via" class="route-via" hidden>
+        <summary>Остановки</summary>
+        <ol id="route-stops" aria-label="Промежуточные остановки"></ol>
+        <label for="waypoint-select">Через метку</label>
+        <select id="waypoint-select"><option value="">Выбрать метку</option></select>
+      </details>
+      <button id="route-build" class="primary" type="button" disabled>Построить маршрут</button>
+    </details>
+  </section>
   <div class="map-controls"><button id="add-pin" class="map-button" aria-label="Поставить метку" title="Поставить метку" aria-pressed="false"><span data-icon="pin"></span></button><button id="locate" class="map-button" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
   <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span><span><i class="unverified"></i> Требует проверки</span></div>
   <div id="map-message" class="map-message" hidden></div>

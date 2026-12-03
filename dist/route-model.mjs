@@ -84,7 +84,10 @@ function routeCandidate(trip, locations) {
       const end = maneuver?.end_shape_index;
       if (typeof maneuver?.instruction !== 'string' || !Number.isInteger(begin) || !Number.isInteger(end) ||
           begin < 0 || end < begin || end >= legs[i].length) return [];
-      return [{instruction:maneuver.instruction,line:legs[i].slice(begin,end + 1)}];
+      const {length, street_names:streetNames} = maneuver;
+      const street = Array.isArray(streetNames) ? streetNames.find(name => typeof name === 'string' && name.trim())?.trim() : undefined;
+      const distance = Number.isFinite(length) && length > 0 ? length : undefined;
+      return [{instruction:maneuver.instruction,street,distance,line:legs[i].slice(begin,end + 1)}];
     }));
     return {encoded:JSON.stringify(shapes),shapes,legs,line,steps,distance,duration};
   } catch {

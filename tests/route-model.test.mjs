@@ -72,3 +72,11 @@ test('an optional detour anchor is rejected when it snaps beyond its smaller sea
   assert.equal(collectRoutes([{trip}], [locations[0],shifted,locations[2]]).length, 1);
   assert.equal(collectRoutes([{trip}], [locations[0],{...shifted,search_cutoff:65},locations[2]]).length, 0);
 });
+
+test('walking directions preserve distance and the first known street', () => {
+  const maneuver = {instruction:'Поверните направо',begin_shape_index:0,end_shape_index:1,length:0.2,street_names:['', 'улица Красная']};
+  const arrival = {instruction:'Вы на месте',begin_shape_index:1,end_shape_index:1,length:0};
+  const legs = [{...trip.legs[0],maneuvers:[maneuver,arrival]},trip.legs[1]];
+  const [route] = collectRoutes([{trip:{...trip,legs}}],locations);
+  assert.deepEqual(route.steps.map(({distance,street}) => [distance,street]), [[0.2,'улица Красная'],[undefined,undefined]]);
+});

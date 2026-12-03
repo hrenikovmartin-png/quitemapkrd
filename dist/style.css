@@ -92,6 +92,8 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .secondary{background:#344630;color:var(--green)}
 .form-submit{width:100%;margin-top:12px}
+.detail-photo{margin:0}
+.detail-photo figcaption{padding:7px 16px 0;color:var(--muted);font-size:.8125rem}
 .detail-image{width:100%;height:178px;object-fit:cover;display:block}
 .detail-actions{display:flex;gap:8px;flex-wrap:wrap}
 #toast{position:fixed;z-index:9999;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#202e1a;border-radius:9px;padding:10px 14px;font-size:14px;box-shadow:0 4px 15px #0005;text-align:center;max-width:90vw}

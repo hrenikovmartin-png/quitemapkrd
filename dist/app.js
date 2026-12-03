@@ -1,3 +1,4 @@
+import {placePhotos} from './place-photos.mjs';
 import {area, inArea} from './city-area.mjs?v=route-stages';
 import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween, collectBackupRoute} from './route-model.mjs?v=route-backup';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
@@ -182,8 +183,17 @@ function toggleFavorite(place) {
   }
   notify(isSaved ? 'Место убрано из избранного' : 'Место добавлено в избранное');
 }
-function imagePath(place) {
-  return 'assets/' + (place.category === 'walk' ? 'forest' : place.category) + '.jpg';
+function photoFor(place) {
+  return place.created || place.category === 'pin' ? undefined : placePhotos.get(place.id);
+}
+function thumbnailFor(place) {
+  return '<div class="pin-thumbnail" aria-hidden="true">' + icon(categories[place.category].icon || place.category) + '</div>';
+}
+function setPlacePhoto(container, photo, alt, onError) {
+  const image = container.querySelector('img[data-place-photo]');
+  image.addEventListener('error', onError, {once:true});
+  image.alt = alt;
+  image.src = photo.url;
 }
 function render() {
   const places = visiblePlaces();
@@ -212,9 +222,13 @@ function render() {
     const name = escapeText(place.name);
     const score = catalogScore(place);
     const pin = place.category === 'pin';
-    const thumbnail = pin ? '<div class="pin-thumbnail">' + icon('pin') + '</div>' : '<img src="' + imagePath(place) + '" alt="">';
+    const photo = photoFor(place);
+    const thumbnail = photo ? '<img data-place-photo loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">' : thumbnailFor(place);
     const scoreBadge = score === null ? '<span>Требует проверки</span>' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + '</span>';
     article.innerHTML = `${thumbnail}<div><div class="meta">${pin ? '' : scoreBadge + '<span>·</span>'}<span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
+    if (photo) setPlacePhoto(article, photo, '', event => {
+      event.currentTarget.outerHTML = thumbnailFor(place);
+    });
     article.tabIndex = 0;
     article.setAttribute('aria-label', name);
     article.addEventListener('click', () => openDetails(place));
@@ -245,11 +259,17 @@ function openDetails(place) {
   map.panTo([place.lat,place.lng],{animate:!reducedMotion.matches});
   const score = catalogScore(place);
   const pin = place.category === 'pin';
-  const thumbnail = pin ? '' : '<img class="detail-image" src="' + imagePath(place) + '" alt="">';
+  const photo = photoFor(place);
+  const thumbnail = photo ? `<figure class="detail-photo"><img class="detail-image" data-place-photo decoding="async" referrerpolicy="no-referrer" alt=""><figcaption>Фото · <a class="source-link" href="${escapeText(photo.page)}" target="_blank" rel="noopener noreferrer">${escapeText(photo.author)} / Wikimedia Commons</a> · <a class="source-link" href="${escapeText(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${photo.license}</a></figcaption></figure>` : '';
+  const mapsQuery = encodeURIComponent([place.name, place.address].filter(Boolean).join(', '));
+  const mapsLink = pin ? '' : '<p><a class="source-link" href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeText(mapsQuery) + '" target="_blank" rel="noopener noreferrer">Открыть в Google Картах</a></p>';
   const pinActions = pin ? '<div class="detail-actions pin-actions"><button type="button" class="secondary" id="edit-pin">Переименовать</button><button type="button" class="secondary" id="delete-pin">Удалить метку</button></div>' : '';
   const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + place.observation_count);
   const source = place.source_url ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
-  el('details-body').innerHTML = `${thumbnail}<div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p>${pin ? '' : '<p>' + rating + ' · ' + categories[place.category].name + '</p>'}<p>${escapeText(place.description)}</p>${source}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div>${pinActions}</div>`;
+  el('details-body').innerHTML = `${thumbnail}<div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p>${pin ? '' : '<p>' + rating + ' · ' + categories[place.category].name + '</p>'}<p>${escapeText(place.description)}</p>${source}${mapsLink}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div>${pinActions}</div>`;
+  if (photo) setPlacePhoto(el('details-body'), photo, 'Фото места: ' + place.name, event => {
+    event.currentTarget.closest('figure')?.remove();
+  });
   el('detail-route').onclick = () => beginRoute(place);
   el('detail-favorite').onclick = () => toggleFavorite(place);
   if (pin) {

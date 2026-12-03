@@ -2,7 +2,7 @@ export const placePhotos = new Map([
   [
     "kr-park",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Park_in_the_Krasnodar.jpg/330px-Park_in_the_Krasnodar.jpg",
+      "url": "assets/places/kr-park.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Park_in_the_Krasnodar.jpg",
       "author": "Adadq888",
       "license": "CC BY-SA 4.0",
@@ -12,37 +12,40 @@ export const placePhotos = new Map([
   [
     "kr-island",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/%D0%9F%D1%80%D0%B8%D1%80%D0%BE%D0%B4%D0%B0_%D0%B8_%D0%BB%D1%8E%D0%B4%D0%B8.jpg/330px-%D0%9F%D1%80%D0%B8%D1%80%D0%BE%D0%B4%D0%B0_%D0%B8_%D0%BB%D1%8E%D0%B4%D0%B8.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%B8%D1%80%D0%BE%D0%B4%D0%B0_%D0%B8_%D0%BB%D1%8E%D0%B4%D0%B8.jpg",
-      "author": "PhotoSonya17",
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%C2%AB%D0%A1%D0%BE%D0%BB%D0%BD%D0%B5%D1%87%D0%BD%D1%8B%D0%B9_%D0%BE%D1%81%D1%82%D1%80%D0%BE%D0%B2%C2%BB._%D0%90%D0%BB%D0%BB%D0%B5%D1%8F.jpg",
+      "author": "MarOleg",
       "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "caption": "Аллея парка «Солнечный остров»",
+      "url": "assets/places/kr-island.jpg"
     }
   ],
   [
     "kr-library",
     {
-      "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/%D0%91%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0_%D0%B8%D0%BC._%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D0%B0%2C_%28%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80%29.jpg ; rewritten summary of https://upload.wikimedia.org/wikipedia/commons/7/70/%D0%91%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0_%D0%B8%D0%BC._%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D0%B0,_(%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80).jpg",
+      "url": "assets/places/kr-library.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0_%D0%B8%D0%BC._%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D0%B0,_(%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80).jpg",
       "author": "MikSed",
       "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "caption": "Здание библиотеки им. А. С. Пушкина"
     }
   ],
   [
     "osm-relation-8104725",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Karasun_Krasnodar_001.jpg/330px-Karasun_Krasnodar_001.jpg",
+      "url": "assets/places/osm-relation-8104725.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Karasun_Krasnodar_001.jpg",
       "author": "Yuriy75",
       "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "caption": "Вид на парк стадиона «Кубань» с Дмитриевской дамбы"
     }
   ],
   [
     "osm-way-26940686",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/2023-02-02._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80_DSC_0038.jpg/330px-2023-02-02._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80_DSC_0038.jpg",
+      "url": "assets/places/osm-way-26940686.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:2023-02-02._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80_DSC_0038.jpg",
       "author": "Andrey Butko",
       "license": "CC BY-SA 4.0",
@@ -52,7 +55,7 @@ export const placePhotos = new Map([
   [
     "osm-way-1239413991",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/2024-06-07._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_%D0%93%D0%B0%D0%BB%D0%B8%D1%86%D0%BA%D0%BE%D0%B3%D0%BE_DSC_0357.jpg/960px-2024-06-07._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_%D0%93%D0%B0%D0%BB%D0%B8%D1%86%D0%BA%D0%BE%D0%B3%D0%BE_DSC_0357.jpg",
+      "url": "assets/places/osm-way-1239413991.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:2024-06-07._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_%D0%93%D0%B0%D0%BB%D0%B8%D1%86%D0%BA%D0%BE%D0%B3%D0%BE_DSC_0357.jpg",
       "author": "Andrey Butko",
       "license": "CC BY-SA 4.0",
@@ -62,7 +65,7 @@ export const placePhotos = new Map([
   [
     "kr-victory",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/2022._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_30-%D0%BB%D0%B5%D1%82%D0%B8%D1%8F_%D0%9F%D0%BE%D0%B1%D0%B5%D0%B4%D1%8B_DSC_9906.jpg/500px-2022._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_30-%D0%BB%D0%B5%D1%82%D0%B8%D1%8F_%D0%9F%D0%BE%D0%B1%D0%B5%D0%B4%D1%8B_DSC_9906.jpg",
+      "url": "assets/places/kr-victory.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:2022._%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80._%D0%9F%D0%B0%D1%80%D0%BA_30-%D0%BB%D0%B5%D1%82%D0%B8%D1%8F_%D0%9F%D0%BE%D0%B1%D0%B5%D0%B4%D1%8B_DSC_9906.jpg",
       "author": "Andrey Butko",
       "license": "CC BY-SA 4.0",
@@ -72,7 +75,7 @@ export const placePhotos = new Map([
   [
     "kr-garden",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D1%81%D0%B0%D0%B4%D0%B0_%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8_%D0%98._%D0%A1._%D0%9A%D0%BE%D1%81%D0%B5%D0%BD%D0%BA%D0%BE_03.JPG/960px-%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D1%81%D0%B0%D0%B4%D0%B0_%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8_%D0%98._%D0%A1._%D0%9A%D0%BE%D1%81%D0%B5%D0%BD%D0%BA%D0%BE_03.JPG",
+      "url": "assets/places/kr-garden.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D1%81%D0%B0%D0%B4%D0%B0_%D0%B8%D0%BC%D0%B5%D0%BD%D0%B8_%D0%98._%D0%A1._%D0%9A%D0%BE%D1%81%D0%B5%D0%BD%D0%BA%D0%BE_03.JPG",
       "author": "Kemal KOZBAEV",
       "license": "CC BY-SA 4.0",
@@ -82,11 +85,31 @@ export const placePhotos = new Map([
   [
     "kr-grove",
     {
-      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/2022-11-12._%D0%A7%D0%B8%D1%81%D1%82%D1%8F%D0%BA%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D1%80%D0%BE%D1%89%D0%B0_DSC_9609.jpg/330px-2022-11-12._%D0%A7%D0%B8%D1%81%D1%82%D1%8F%D0%BA%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D1%80%D0%BE%D1%89%D0%B0_DSC_9609.jpg",
+      "url": "assets/places/kr-grove.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:2022-11-12._%D0%A7%D0%B8%D1%81%D1%82%D1%8F%D0%BA%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F_%D1%80%D0%BE%D1%89%D0%B0_DSC_9609.jpg",
       "author": "Andrey Butko",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  [
+    "kr-city-garden",
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B9_%D1%81%D0%B0%D0%B4_(20221210135419).jpg",
+      "author": "MikSed",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "url": "assets/places/kr-city-garden.jpg"
+    }
+  ],
+  [
+    "osm-relation-8398732",
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%95%D0%BA%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%BD%D0%B8%D0%BD%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BA%D0%B2%D0%B5%D1%80_(%D0%B2%D0%B8%D0%B4_%D0%BD%D0%B0_%D0%BC%D0%BE%D0%BD%D1%83%D0%BC%D0%B5%D0%BD%D1%82).jpg",
+      "author": "MikSed",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "url": "assets/places/osm-relation-8398732.jpg"
     }
   ]
 ]);

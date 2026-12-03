@@ -18,7 +18,7 @@ node --test tests/*.test.mjs
 
 - `dist/route-model.mjs` проверяет геометрию маршрута, остановки и допустимое время обхода.
 - `dist/road-proximity.mjs` оценивает путь рядом с крупными дорогами.
-- `dist/quiet-detours.mjs` предлагает точки для проверки обходов.
+- `dist/quiet-detours.mjs` предлагает точки и зоны исключения для проверки обходов.
 - `catalog/export.py` собирает SQLite и JSON из каталога, а `worker/build.py` собирает версию для Sites.
 
 Данные карты и дорог предоставляют участники OpenStreetMap. [OpenStreetMap](https://www.openstreetmap.org/copyright) · [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/)

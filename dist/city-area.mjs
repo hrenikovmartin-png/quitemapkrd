@@ -19,3 +19,37 @@ export function inArea([lat, lng]) {
     lat >= area.south && lat <= area.north && lng >= area.west && lng <= area.east &&
     contains(rings[0],lat,lng) && !rings.slice(1).some(ring => contains(ring,lat,lng));
 }
+
+// Test each portion between intersections, including short excursions across the border.
+export function segmentInArea(from,to) {
+  const [lat,lng] = from;
+  const dx = to[1] - lng;
+  const dy = to[0] - lat;
+  if (!dx && !dy) return true;
+  const cuts = [];
+  for (const ring of rings) {
+    for (let i = 1; i < ring.length; i++) {
+      const [x,y] = ring[i - 1];
+      const [endX,endY] = ring[i];
+      if (Math.max(x,endX) < Math.min(lng,to[1]) || Math.min(x,endX) > Math.max(lng,to[1]) ||
+          Math.max(y,endY) < Math.min(lat,to[0]) || Math.min(y,endY) > Math.max(lat,to[0])) continue;
+      const ex = endX - x;
+      const ey = endY - y;
+      const cross = dx * ey - dy * ex;
+      if (!cross) continue;
+      const t = ((x - lng) * ey - (y - lat) * ex) / cross;
+      const u = ((x - lng) * dy - (y - lat) * dx) / cross;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts.push(t);
+    }
+  }
+  if (!cuts.length) return true;
+  let previous = 0;
+  cuts.sort((a,b) => a - b);
+  for (const next of [...cuts,1]) {
+    if (next - previous < 1e-10) continue;
+    const midpoint = (previous + next) / 2;
+    if (!inArea([lat + dy * midpoint,lng + dx * midpoint])) return false;
+    previous = next;
+  }
+  return true;
+}

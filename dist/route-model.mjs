@@ -47,6 +47,24 @@ export function metersBetween(a, b) {
   return Math.hypot((a[0] - b[0]) * 111195, (a[1] - b[1]) * 78560);
 }
 
+function validatedLine(legs,locations) {
+  if (!legs.length || legs.length !== locations.length - 1) return null;
+  const stops = locations.map(location => ({
+    point:[location.lat,location.lon],
+    snapDistance:Math.min(location.search_cutoff ?? maxSnapDistance,maxSnapDistance)
+  }));
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i];
+    if (leg.length < 2 || metersBetween(leg[0],stops[i].point) > stops[i].snapDistance ||
+        metersBetween(leg.at(-1),stops[i + 1].point) > stops[i + 1].snapDistance ||
+        (i && metersBetween(legs[i - 1].at(-1),leg[0]) > maxLegGap)) return null;
+  }
+  const line = legs.flat();
+  if (!line.every(inArea)) return null;
+  if (line.some((point,i) => i > 0 && !segmentInArea(line[i - 1],point))) return null;
+  return line;
+}
+
 function routeCandidate(trip, locations) {
   const {length:distance, time:duration} = trip?.summary || {};
   if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(duration) || duration <= 0 ||
@@ -56,19 +74,8 @@ function routeCandidate(trip, locations) {
 
   try {
     const legs = shapes.map(decodeShape);
-    const stops = locations.map(location => ({
-      point:[location.lat,location.lon],
-      snapDistance:Math.min(location.search_cutoff ?? maxSnapDistance,maxSnapDistance)
-    }));
-    for (let i = 0; i < legs.length; i++) {
-      const leg = legs[i];
-      if (leg.length < 2 || metersBetween(leg[0],stops[i].point) > stops[i].snapDistance ||
-          metersBetween(leg.at(-1),stops[i + 1].point) > stops[i + 1].snapDistance ||
-          (i && metersBetween(legs[i - 1].at(-1),leg[0]) > maxLegGap)) return null;
-    }
-    const line = legs.flat();
-    if (!line.every(inArea)) return null;
-    if (line.some((point,i) => i > 0 && !segmentInArea(line[i - 1],point))) return null;
+    const line = validatedLine(legs,locations);
+    if (!line) return null;
     const steps = trip.legs.flatMap((leg,i) => (Array.isArray(leg.maneuvers) ? leg.maneuvers : []).flatMap(maneuver => {
       // A probe added by the router is not a stop the user needs to visit.
       if (([1,2,3].includes(maneuver?.type) && locations[i].search_cutoff) ||
@@ -83,6 +90,32 @@ function routeCandidate(trip, locations) {
   } catch {
     return null;
   }
+}
+
+export function collectBackupRoute(response,locations) {
+  if (response?.code !== 'Ok') return null;
+  const route = Array.isArray(response.routes) && response.routes[0];
+  if (!Number.isFinite(route?.distance) || route.distance <= 0 ||
+      !Number.isFinite(route.duration) || route.duration <= 0 || !Array.isArray(route.legs) ||
+      route.legs.length !== locations.length - 1) return null;
+  const legs = [];
+  for (const leg of route.legs) {
+    if (!Array.isArray(leg?.steps) || !leg.steps.length) return null;
+    const points = [];
+    for (const step of leg.steps) {
+      const coordinates = step?.geometry?.coordinates;
+      if (step?.geometry?.type !== 'LineString' || !Array.isArray(coordinates) ||
+          !coordinates.length || coordinates.some(pair => !Array.isArray(pair) ||
+          pair.length !== 2 || !pair.every(Number.isFinite))) return null;
+      const shape = coordinates.map(([lon,lat]) => [lat,lon]);
+      if (points.length && metersBetween(points.at(-1),shape[0]) > maxLegGap) return null;
+      points.push(...shape);
+    }
+    legs.push(points);
+  }
+  const line = validatedLine(legs,locations);
+  if (!line) return null;
+  return {line,legs,steps:[],distance:route.distance / 1000,duration:route.duration};
 }
 
 export function collectRoutes(responses, locations) {

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css?v=route-stages">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=map-themes"></script>
+<script type="module" src="app.js?v=route-backup"></script>
 </head>
 <body>
 <header class="top">
@@ -65,6 +65,7 @@
       <button id="route-quiet" type="button" class="secondary" aria-pressed="false"></button>
     </div>
     <p id="route-status" role="status"></p>
+    <small id="route-source" hidden></small>
     <p id="route-arrival" hidden></p>
     <details id="route-directions" class="route-details" hidden><summary>Как идти</summary><ol id="route-steps"></ol></details>
     <details id="route-explanation" class="route-details" hidden><summary>Почему этот маршрут?</summary><p id="route-exposure"></p><p id="route-comparison" hidden></p><p id="route-overlay-legend" hidden>Пунктир — более быстрый путь.</p></details>

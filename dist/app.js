@@ -1,7 +1,7 @@
 import {area, inArea} from './city-area.mjs?v=route-stages';
-import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween} from './route-model.mjs?v=route-stages';
+import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween, collectBackupRoute} from './route-model.mjs?v=route-backup';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
-import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=route-stages';
+import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=route-backup';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -308,6 +308,7 @@ function reportRouteFailure(message) {
 }
 function resetRouteDisplay() {
   routeSummary = '';
+  el('route-source').hidden = true;
   comparisonOverlay?.remove();
   stepHighlight?.remove();
   el('route-edit-start').hidden = true;
@@ -630,6 +631,38 @@ async function searchQuietDetours(start,destination,waypoints,locations,fastest,
     signal.removeEventListener('abort',cancel);
   }
 }
+let lastBackupRequest = -Infinity;
+async function fetchBackupRoute(locations,signal) {
+  const wait = 1000 - (performance.now() - lastBackupRequest);
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve,wait));
+  if (signal.aborted) return null;
+  lastBackupRequest = performance.now();
+  const coordinates = locations.map(({lat,lon}) => lon + ',' + lat).join(';');
+  const response = await fetch('https://routing.openstreetmap.de/routed-foot/route/v1/driving/' + coordinates +
+    '?overview=full&geometries=geojson&steps=true', {signal});
+  return response.ok ? collectBackupRoute(await response.json(),locations) : null;
+}
+
+function routeSource(label,backup = false) {
+  const source = el('route-source');
+  source.textContent = label;
+  if (backup) {
+    for (const [name,href] of [
+      ['OSRM / FOSSGIS','https://routing.openstreetmap.de/about.html'],
+      ['Исправить карту','https://www.openstreetmap.org/fixthemap']
+    ]) {
+      const link = document.createElement('a');
+      link.textContent = name;
+      link.className = 'route-link';
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      source.append(' · ',link);
+    }
+  }
+  source.hidden = false;
+}
+
 async function buildRoute(start) {
   const destination = routeDestination;
   if (!destination) return;
@@ -646,25 +679,44 @@ async function buildRoute(start) {
   const timeout = setTimeout(() => controller.abort(), 14000);
   el('route-status').textContent = 'Строим маршрут…';
   const roadIndex = loadRoadIndex();
+  let backupTimer;
   try {
     const waypoints = routeWaypoints;
     const parameters = ['fast','quiet'].map(profile => routingParameters(start,destination,profile,waypoints));
     let firstRoute;
+    let backupRoute;
+    let backupAttempt;
+    const startBackup = () => {
+      if (firstRoute || routeRequest !== controller || controller.signal.aborted) return;
+      backupAttempt ??= fetchBackupRoute(parameters[0].locations,controller.signal).then(route => {
+        if (!route || firstRoute || routeRequest !== controller) return;
+        backupRoute = route;
+        resetRouteDisplay();
+        drawRoute(route,'single',false);
+        routeSource('Резервный пеший маршрут',true);
+        controller.abort();
+      }).catch(() => {});
+    };
+    backupTimer = setTimeout(startBackup,3500);
     const responses = (await Promise.allSettled(parameters.map(async parameter => {
       const response = await valhalla('route',parameter,controller.signal);
-      if (!firstRoute && routeRequest === controller && response) {
+      if (!firstRoute && !backupRoute && routeRequest === controller && response) {
         const [candidate] = collectRoutes([response],parameter.locations);
         if (candidate) {
           firstRoute = candidate;
+          clearTimeout(backupTimer);
           resetRouteDisplay();
           drawRoute(candidate,'single',false);
         }
       }
       return response;
     }))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
-    if (routeRequest !== controller) return;
+    if (routeRequest !== controller || backupRoute) return;
     const candidates = collectRoutes(responses, parameters[0].locations);
     if (!candidates.length) {
+      startBackup();
+      await backupAttempt;
+      if (routeRequest !== controller || backupRoute) return;
       if (responses.some(response => response.trip)) {
         reportRouteFailure('Маршрут по всем точкам в пределах Краснодара не найден. Проверьте старт и остановки.');
       } else if (responses.some(response => [442,171].includes(response.error_code))) {
@@ -701,6 +753,8 @@ async function buildRoute(start) {
     if (routeRequest === controller) reportRouteFailure('Сервис маршрутов недоступен. Попробуйте ещё раз.');
   } finally {
     clearTimeout(timeout);
+    clearTimeout(backupTimer);
+    controller.abort();
     if (routeRequest === controller) routeRequest = undefined;
   }
 }
@@ -1019,3 +1073,31 @@ async function loadCatalog() {
   notify('Каталог мест пока недоступен. Попробуйте перезагрузить страницу.');
 }
 loadCatalog();
+
+async function openDemoRoute() {
+  openRoutePanel();
+  const controller = new AbortController();
+  routeRequest = controller;
+  const timeout = setTimeout(() => controller.abort(),8000);
+  el('route-status').textContent = 'Загружаем пример маршрута…';
+  try {
+    const response = await fetch('demo-route.json',{signal:controller.signal});
+    if (!response.ok) throw new Error('Demo unavailable');
+    const demo = await response.json();
+    const index = await loadRoadIndex();
+    if (routeRequest !== controller) return;
+    const locations = routingParameters([demo.start.lat,demo.start.lng],demo.destination,'fast').locations;
+    const routes = collectRoutes(demo.routes,locations);
+    if (!routes.length || !index) throw new Error('Demo unavailable');
+    const scored = eligibleRoutes(routes).map(route => ({...route,exposure:estimateRoadExposure(route.line,index)}));
+    chooseDestination(demo.destination);
+    showRouteComparison(compareRoutes(scored),true);
+    routeSource('Демонстрационный маршрут · ' + demo.start.name);
+  } catch {
+    if (routeRequest === controller) reportRouteFailure('Не удалось загрузить пример маршрута.');
+  } finally {
+    clearTimeout(timeout);
+    if (routeRequest === controller) routeRequest = undefined;
+  }
+}
+if (new URLSearchParams(location.search).get('demo') === '1') openDemoRoute();

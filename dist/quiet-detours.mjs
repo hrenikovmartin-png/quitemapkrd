@@ -1,6 +1,6 @@
 import {inArea} from './city-area.mjs';
 import {estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
-import {routingParameters} from './route-model.mjs?v=route-stages';
+import {routingParameters} from './route-model.mjs?v=route-backup';
 
 const sampleSpacing = 20;
 const windowHalfSamples = 4;

@@ -42,6 +42,24 @@ const center = [45.052,39.006];
 const outsideArea = 'Выберите точку в пределах Краснодара.';
 const routingApi = 'https://valhalla1.openstreetmap.de/';
 let seed = [];
+const themeSelect = el('theme-select');
+function applyTheme(theme) {
+  const valid = Array.from(themeSelect.options).some(option => option.value === theme);
+  document.documentElement.dataset.theme = valid ? theme : 'atlas';
+  themeSelect.value = document.documentElement.dataset.theme;
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.documentElement).getPropertyValue('--top').trim();
+}
+try {
+  applyTheme(localStorage.getItem('quietmap.theme'));
+} catch {
+  applyTheme('atlas');
+}
+themeSelect.addEventListener('change', () => {
+  applyTheme(themeSelect.value);
+  try { localStorage.setItem('quietmap.theme',themeSelect.value); } catch { /* The theme still applies for this visit. */ }
+});
+
 function load(key) {
   try {
     const value = JSON.parse(localStorage.getItem('quietmap.' + key));
@@ -389,7 +407,7 @@ function chooseDestination(place) {
   el('route-change-address').hidden = false;
   el('route-via').open = false;
   el('route-actions').hidden = false;
-  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-appear'}).addTo(map);
+  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-appear route-destination-dot'}).addTo(map);
   map.panTo([place.lat,place.lng],{animate:!reducedMotion.matches});
   setRoutePicking(true);
   el('route-pick').focus({preventScroll:true});
@@ -508,9 +526,10 @@ function drawRoute(route, mode, nearbyMode) {
   setRoutePicking(false);
   routeLayer?.remove();
   const color = mode === 'fast' ? '#3d6087' : '#356343';
-  const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false});
-  const path = L.polyline(route.line, {color, weight:5, interactive:false,className:'route-appear'});
-  const startMarker = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false});
+  const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false,className:'route-outline'});
+  const modeClass = mode === 'fast' ? 'route-fast-color' : 'route-quiet-color';
+  const path = L.polyline(route.line, {color, weight:5, interactive:false,className:'route-appear route-path ' + modeClass});
+  const startMarker = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false,className:'route-dot ' + modeClass});
   routeLayer = L.featureGroup([outline, path, startMarker]).addTo(map);
   const end = route.line.at(-1);
   const gap = metersBetween(end,[routeDestination.lat,routeDestination.lng]);
@@ -518,7 +537,7 @@ function drawRoute(route, mode, nearbyMode) {
   arrival.hidden = gap < 25;
   if (!arrival.hidden) {
     arrival.textContent = 'Пеший путь заканчивается примерно в ' + formatExposure(gap) + ' от точки.';
-    L.circleMarker(end,{radius:6,color,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(routeLayer);
+    L.circleMarker(end,{radius:6,color,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,className:'route-arrival-dot ' + modeClass}).addTo(routeLayer);
   }
   routeSummary = 'Около ' + durationMinutes(route) + ' мин пешком · ' + formatDistance(route.distance);
   el('route-exposure').textContent = route.exposure
@@ -543,7 +562,7 @@ function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
     const show = explanation.open && quieter && el('route-quiet').getAttribute('aria-pressed') === 'true';
     legend.hidden = !show;
     if (show) {
-      comparisonOverlay = L.polyline(fastest.line,{color:'#3d6087',weight:4,dashArray:'6 6',interactive:false,opacity:0.72}).addTo(map);
+      comparisonOverlay = L.polyline(fastest.line,{color:'#3d6087',weight:4,dashArray:'6 6',interactive:false,opacity:0.85,className:'route-reference route-fast-color'}).addTo(map);
       comparisonOverlay.bringToBack();
     }
   };

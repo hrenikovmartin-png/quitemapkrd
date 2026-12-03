@@ -1,0 +1,86 @@
+:root,
+:root[data-theme="atlas"] {
+  color-scheme:light;
+  --base:#f3f8f4; --top:#fbfdfb; --panel:#fff; --stroke:#cbd9ce;
+  --text:#122f25; --muted:#465e51; --green:#10563f; --on-accent:#fff;
+  --wash:#dfede5; --wash-hover:#cfe4d8; --map-base:#e4ece4; --map-ink:#19392d;
+  --map-line:#c5d6ca; --tile-filter:saturate(.88) contrast(.96);
+  --path-quiet:#007568; --path-fast:#295988; --path-outline:#fff;
+}
+:root[data-theme="evening"] {
+  color-scheme:dark;
+  --base:#171d29; --top:#202737; --panel:#252e3d; --stroke:#485669;
+  --text:#f0f5ff; --muted:#bcc9d8; --green:#a4f5d0; --on-accent:#142e27;
+  --wash:#354354; --wash-hover:#44566a; --map-base:#202c3b; --map-ink:#f0f5ff;
+  --map-line:#48566a; --tile-filter:invert(.91) hue-rotate(174deg) saturate(.72) contrast(.87) brightness(.93);
+  --path-quiet:#78efbc; --path-fast:#a4caff; --path-outline:#192330;
+}
+:root[data-theme="paper"] {
+  color-scheme:light;
+  --base:#f5ecd8; --top:#fcf5e7; --panel:#faf1df; --stroke:#d9c6a5;
+  --text:#3c2920; --muted:#614e3d; --green:#893e26; --on-accent:#fff7e9;
+  --wash:#f0dfc7; --wash-hover:#ead1b3; --map-base:#efe1bf; --map-ink:#4a3424;
+  --map-line:#d8c29a; --tile-filter:sepia(.47) saturate(.83) contrast(.97);
+  --path-quiet:#9a3c20; --path-fast:#365b76; --path-outline:#fff3dd;
+}
+
+.top {border-color:var(--stroke)}
+.logo,.primary,#toast {background:var(--green);color:var(--on-accent)}
+.primary:hover {background:var(--green);filter:brightness(.92)}
+.nav.active,.nav:hover,.chip.active,.chip:hover,.secondary,#count,#saved-count {
+  background:var(--wash);color:var(--green);border-color:var(--stroke);
+}
+.locale-line {background:var(--stroke)}
+.search input::placeholder,.heart,.close {color:var(--muted)}
+.place {background:var(--panel);border-color:var(--stroke)}
+.place:hover,.place.selected,.heart:hover,.heart[aria-pressed=true],.close:hover {
+  background:var(--wash);color:var(--green);border-color:var(--green);
+}
+dialog {border-color:var(--stroke)}
+.map-area,#map {background:var(--map-base);color:var(--map-ink)}
+.leaflet-tile-pane {filter:var(--tile-filter)}
+.map-label,.legend,.map-button,.map-message,.route-panel,.leaflet-container .leaflet-control-attribution {
+  background:var(--panel);color:var(--map-ink);border-color:var(--map-line);
+}
+.leaflet-container .leaflet-control-attribution a {color:var(--green)}
+.map-label>[data-icon],.map-button:hover,.route-panel .secondary,.route-panel .close:hover,
+.route-via select,.route-via li button,.address-option {
+  background:var(--wash);color:var(--green);border-color:var(--stroke);
+}
+.route-panel .secondary:hover,.route-panel .secondary[aria-pressed=true],.address-option:hover,#route-steps button[aria-pressed=true] {
+  background:var(--wash-hover);color:var(--text);box-shadow:none;
+}
+.route-options .secondary[aria-pressed=true] {background:var(--green);color:var(--on-accent)}
+.address-form input {background:var(--base);color:var(--text);border-color:var(--stroke)}
+.route-link,.route-details summary,.route-via summary {color:var(--green)}
+.map-label small,.route-panel .close,#route-status,#route-arrival,#route-comparison,.route-panel small {color:var(--muted)}
+#route-steps button {color:var(--text)}
+.route-quiet-color {--route-color:var(--path-quiet)}
+.route-fast-color {--route-color:var(--path-fast)}
+.route-path,.route-reference,.route-arrival-dot {stroke:var(--route-color)}
+.route-outline,.route-dot,.route-destination-dot {stroke:var(--path-outline)}
+.route-dot {fill:var(--route-color)}
+.route-arrival-dot {fill:var(--path-outline)}
+.route-destination-dot {fill:var(--path-quiet)}
+
+.top-actions {display:flex;align-items:center;gap:8px;justify-self:end}
+.theme-control {
+  display:flex;align-items:center;gap:5px;position:relative;
+  border:1px solid var(--stroke);border-radius:9px;padding:8px;
+  color:var(--text);background:var(--panel);font-size:13px;font-weight:600;
+}
+.theme-control [data-icon] svg {width:15px;height:15px}
+.theme-control:focus-within {outline:2px solid var(--green);outline-offset:2px}
+.theme-control select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.theme-control select option {background:var(--panel);color:var(--text)}
+@media(max-width:680px){
+  .top-actions {gap:5px}
+  .top-actions .add-label,.theme-control>span:not([data-icon]) {display:none}
+  .theme-control,#add {height:34px;width:34px;justify-content:center;padding:0}
+}
+@media(max-width:360px){
+  .top {padding-inline:7px;gap:4px}
+  .top .brand {font-size:19px}
+  .top .logo {width:23px;height:23px;margin-right:4px}
+  .top .nav {padding-inline:6px}
+}

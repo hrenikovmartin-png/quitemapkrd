@@ -1,21 +1,31 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="atlas">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#161b17">
+<meta name="theme-color" content="#f8fbf8">
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="style.css?v=route-stages">
+<link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=route-stages"></script>
+<script type="module" src="app.js?v=map-themes"></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./" aria-label="QuietMap, главная"><span class="logo" data-icon="waves"></span>quiet<span>map</span><i></i></a>
   <nav aria-label="Разделы"><button id="explore" class="nav active"><span data-icon="map"></span>Карта</button><button id="saved" class="nav"><span data-icon="heart"></span>Избранное <span id="saved-count" hidden></span></button></nav>
-  <button id="add" class="primary"><span data-icon="plus"></span><span>Добавить место</span></button>
+  <div class="top-actions">
+    <label class="theme-control"><span data-icon="layers"></span><span>Тема</span>
+      <select id="theme-select" aria-label="Тема карты">
+        <option value="atlas">Зелёный атлас</option>
+        <option value="evening">Вечерний город</option>
+        <option value="paper">Бумажная карта</option>
+      </select>
+    </label>
+    <button id="add" class="primary" aria-label="Добавить место" title="Добавить место"><span data-icon="plus"></span><span class="add-label">Добавить место</span></button>
+  </div>
 </header>
 <main>
 <section class="sidebar" aria-label="Места">

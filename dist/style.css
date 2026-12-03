@@ -136,3 +136,14 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .waypoint-number{background:#345778;color:#fff;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
 
 .map-message{pointer-events:none}
+.route-link{background:none;color:#315b45;text-decoration:underline;text-underline-offset:3px;padding:4px 0;font:inherit}
+.route-details{font-size:13px;margin:6px 0}
+.route-details summary,.route-via summary{cursor:pointer;color:#315b45;font-weight:600}
+#route-arrival{font-size:13px;color:#42583d}
+#route-steps{max-height:160px;overflow:auto;padding-left:22px;margin:6px 0}
+#route-steps button{color:#26352c;text-align:left;background:transparent;padding:4px;border-radius:4px}
+#route-steps button[aria-pressed=true]{background:#e8e4ba}
+@media (prefers-reduced-motion:no-preference){
+ .route-appear,.route-actions:not([hidden]),.route-options:not([hidden]){animation:route-reveal .23s ease-out both}
+ @keyframes route-reveal{from{opacity:0}to{opacity:1}}
+}

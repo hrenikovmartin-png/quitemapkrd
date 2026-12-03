@@ -1,4 +1,4 @@
-import {inArea} from './city-area.mjs';
+import {inArea, segmentInArea} from './city-area.mjs?v=route-stages';
 
 export function routingParameters(start, destination, profile, waypoints = []) {
   return {
@@ -8,6 +8,7 @@ export function routingParameters(start, destination, profile, waypoints = []) {
     costing:'pedestrian',
     units:'kilometers',
     shape_format:'polyline6',
+    language:'ru-RU',
     ...(profile === 'quiet' && {
       ...(!waypoints.length && {alternates:2}),
       costing_options:{pedestrian:{walkway_factor:0.65,sidewalk_factor:0.95,use_living_streets:1}}
@@ -42,7 +43,7 @@ function decodeShape(encoded) {
 const maxSnapDistance = 120;
 const maxLegGap = 2;
 
-function metersBetween(a, b) {
+export function metersBetween(a, b) {
   return Math.hypot((a[0] - b[0]) * 111195, (a[1] - b[1]) * 78560);
 }
 
@@ -67,17 +68,18 @@ function routeCandidate(trip, locations) {
     }
     const line = legs.flat();
     if (!line.every(inArea)) return null;
-    // Some road edges have few geometry points. Check intermediate points near the city boundary too.
-    for (let i = 1; i < line.length; i++) {
-      const [lat,lng] = line[i - 1];
-      const dLat = line[i][0] - lat;
-      const dLng = line[i][1] - lng;
-      const steps = Math.ceil(metersBetween(line[i - 1],line[i]) / 20);
-      for (let step = 1; step < steps; step++) {
-        if (!inArea([lat + dLat * step / steps, lng + dLng * step / steps])) return null;
-      }
-    }
-    return {encoded:JSON.stringify(shapes),shapes,legs,line,distance,duration};
+    if (line.some((point,i) => i > 0 && !segmentInArea(line[i - 1],point))) return null;
+    const steps = trip.legs.flatMap((leg,i) => (Array.isArray(leg.maneuvers) ? leg.maneuvers : []).flatMap(maneuver => {
+      // A probe added by the router is not a stop the user needs to visit.
+      if (([1,2,3].includes(maneuver?.type) && locations[i].search_cutoff) ||
+          ([4,5,6].includes(maneuver?.type) && locations[i + 1].search_cutoff)) return [];
+      const begin = maneuver?.begin_shape_index;
+      const end = maneuver?.end_shape_index;
+      if (typeof maneuver?.instruction !== 'string' || !Number.isInteger(begin) || !Number.isInteger(end) ||
+          begin < 0 || end < begin || end >= legs[i].length) return [];
+      return [{instruction:maneuver.instruction,line:legs[i].slice(begin,end + 1)}];
+    }));
+    return {encoded:JSON.stringify(shapes),shapes,legs,line,steps,distance,duration};
   } catch {
     return null;
   }

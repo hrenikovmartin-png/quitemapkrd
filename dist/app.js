@@ -1,7 +1,7 @@
-import {area, inArea} from './city-area.mjs';
-import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure} from './route-model.mjs?v=quiet-detours';
+import {area, inArea} from './city-area.mjs?v=route-stages';
+import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween} from './route-model.mjs?v=route-stages';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
-import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=quiet-corridors';
+import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=route-stages';
 
 const paths = {
   waves:'<path d="M2 7c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
@@ -71,6 +71,8 @@ let routeWaypoints = [];
 let routeRequest;
 let routeLayer;
 let routeSummary = '';
+let stepHighlight;
+let comparisonOverlay;
 let roadIndexRequest;
 let addressRequest;
 let destinationMarker;
@@ -82,6 +84,7 @@ let userMarker;
 const mapArea = document.querySelector('.map-area');
 const mobile = matchMedia('(max-width: 680px)');
 const bounds = L.latLngBounds([area.south,area.west],[area.north,area.east]);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const map = L.map('map', {zoomControl:false, minZoom:10, maxZoom:19, maxBounds:bounds, maxBoundsViscosity:1}).setView(center,12);
 const tiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://tile.openstreetmap.de/">OpenStreetMap.de</a>',
@@ -221,7 +224,7 @@ function render() {
 function openDetails(place) {
   selectedId = place.id;
   render();
-  map.panTo([place.lat,place.lng]);
+  map.panTo([place.lat,place.lng],{animate:!reducedMotion.matches});
   const score = catalogScore(place);
   const pin = place.category === 'pin';
   const thumbnail = pin ? '' : '<img class="detail-image" src="' + imagePath(place) + '" alt="">';
@@ -287,6 +290,14 @@ function reportRouteFailure(message) {
 }
 function resetRouteDisplay() {
   routeSummary = '';
+  comparisonOverlay?.remove();
+  stepHighlight?.remove();
+  el('route-edit-start').hidden = true;
+  el('route-arrival').hidden = true;
+  el('route-directions').hidden = true;
+  el('route-explanation').hidden = true;
+  el('route-directions').open = false;
+  el('route-explanation').open = false;
   routeLayer?.remove();
   routeLayer = undefined;
   el('route-options').hidden = true;
@@ -328,6 +339,7 @@ function updateWaypoints() {
   cancelRouteAttempt();
   resetRouteDisplay();
   renderWaypoints();
+  el('route-actions').hidden = false;
   setRoutePicking(true);
 }
 el('waypoint-select').onchange = event => {
@@ -354,6 +366,9 @@ function openRoutePanel() {
   el('map-message').hidden = true;
   tileWarning = false;
   el('route-address').value = '';
+  el('address-form').hidden = false;
+  el('route-change-address').hidden = true;
+  el('route-via').open = false;
   el('route-destination').hidden = true;
   el('route-actions').hidden = true;
   el('route-status').textContent = '';
@@ -370,9 +385,12 @@ function chooseDestination(place) {
   renderWaypoints();
   el('route-destination').textContent = 'Куда: ' + place.name;
   el('route-destination').hidden = false;
+  el('address-form').hidden = true;
+  el('route-change-address').hidden = false;
+  el('route-via').open = false;
   el('route-actions').hidden = false;
-  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false}).addTo(map);
-  map.panTo([place.lat,place.lng]);
+  destinationMarker = L.circleMarker([place.lat,place.lng], {radius:9,color:'#fff',weight:3,fillColor:'#356343',fillOpacity:1,interactive:false,className:'route-appear'}).addTo(map);
+  map.panTo([place.lat,place.lng],{animate:!reducedMotion.matches});
   setRoutePicking(true);
   el('route-pick').focus({preventScroll:true});
 }
@@ -457,25 +475,91 @@ function formatDistance(kilometers) {
 function formatExposure(meters) {
   return formatDistance(Math.round(meters / 10) / 100);
 }
+function showDirections(steps) {
+  stepHighlight?.remove();
+  const details = el('route-directions');
+  const list = el('route-steps');
+  list.replaceChildren();
+  details.hidden = !steps.length;
+  for (const step of steps) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = step.instruction;
+    button.setAttribute('aria-pressed','false');
+    button.onclick = () => {
+      stepHighlight?.remove();
+      for (const other of list.querySelectorAll('button')) other.setAttribute('aria-pressed',String(other === button));
+      stepHighlight = (step.line.length > 1
+        ? L.polyline(step.line,{color:'#d6983c',weight:8,interactive:false})
+        : L.circleMarker(step.line[0],{color:'#d6983c',radius:8,weight:4,interactive:false})).addTo(map);
+      map.panTo(step.line[0],{animate:!reducedMotion.matches});
+    };
+    row.append(button);
+    list.append(row);
+  }
+}
+el('route-directions').addEventListener('toggle', event => {
+  if (event.currentTarget.open) return;
+  stepHighlight?.remove();
+  for (const button of el('route-steps').querySelectorAll('button')) button.setAttribute('aria-pressed','false');
+});
 function drawRoute(route, mode, nearbyMode) {
   setRoutePicking(false);
   routeLayer?.remove();
   const color = mode === 'fast' ? '#3d6087' : '#356343';
   const outline = L.polyline(route.line, {color:'#fff', weight:9, interactive:false});
-  const path = L.polyline(route.line, {color, weight:5, interactive:false});
+  const path = L.polyline(route.line, {color, weight:5, interactive:false,className:'route-appear'});
   const startMarker = L.circleMarker(route.line[0], {radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false});
   routeLayer = L.featureGroup([outline, path, startMarker]).addTo(map);
-  const summary = formatDistance(route.distance) + ' · около ' + durationMinutes(route) + ' мин пешком';
-  const roads = route.exposure ? ' · ' + formatExposure(route.exposure.nearby) + (nearbyMode ? ' рядом с крупными дорогами' : ' вдоль крупных дорог') : '';
-  routeSummary = summary + roads;
+  const end = route.line.at(-1);
+  const gap = metersBetween(end,[routeDestination.lat,routeDestination.lng]);
+  const arrival = el('route-arrival');
+  arrival.hidden = gap < 25;
+  if (!arrival.hidden) {
+    arrival.textContent = 'Пеший путь заканчивается примерно в ' + formatExposure(gap) + ' от точки.';
+    L.circleMarker(end,{radius:6,color,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(routeLayer);
+  }
+  routeSummary = 'Около ' + durationMinutes(route) + ' мин пешком · ' + formatDistance(route.distance);
+  el('route-exposure').textContent = route.exposure
+    ? 'По карте: ' + formatExposure(route.exposure.nearby) + (nearbyMode ? ' рядом с крупными дорогами.' : ' вдоль крупных дорог.')
+    : '';
+  el('route-explanation').hidden = !route.exposure;
+  el('route-actions').hidden = true;
+  el('route-edit-start').hidden = false;
+  el('route-via').open = false;
+  showDirections(route.steps);
   restoreRouteStatus();
   const panelPadding = el('route-panel').offsetHeight + (mobile.matches ? 77 : 91);
-  map.fitBounds(path.getBounds(), {paddingTopLeft:[32,Math.min(panelPadding,map.getSize().y * 0.52)],paddingBottomRight:[52,45],maxZoom:17});
+  map.fitBounds(path.getBounds(), {paddingTopLeft:[32,Math.min(panelPadding,map.getSize().y * 0.52)],paddingBottomRight:[52,45],maxZoom:17,animate:!reducedMotion.matches});
 }
-function showRouteComparison({fastest,quieter}, nearbyMode) {
-  resetRouteDisplay();
+function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
+  el('route-options').hidden = !quieter;
+  el('route-comparison').hidden = !quieter;
+  const explanation = el('route-explanation');
+  const legend = el('route-overlay-legend');
+  explanation.ontoggle = () => {
+    comparisonOverlay?.remove();
+    const show = explanation.open && quieter && el('route-quiet').getAttribute('aria-pressed') === 'true';
+    legend.hidden = !show;
+    if (show) {
+      comparisonOverlay = L.polyline(fastest.line,{color:'#3d6087',weight:4,dashArray:'6 6',interactive:false,opacity:0.72}).addTo(map);
+      comparisonOverlay.bringToBack();
+    }
+  };
+  if (!quieter) legend.hidden = true;
+  const keepPanel = firstRoute?.encoded;
+  const apply = (route,mode) => {
+    if (keepPanel === route.encoded && routeSummary && routeLayer) {
+      el('route-exposure').textContent = route.exposure
+        ? 'По карте: ' + formatExposure(route.exposure.nearby) + (nearbyMode ? ' рядом с крупными дорогами.' : ' вдоль крупных дорог.') : '';
+      el('route-explanation').hidden = !route.exposure;
+      return;
+    }
+    drawRoute(route,mode,nearbyMode);
+  };
   if (!quieter) {
-    drawRoute(fastest, 'single', nearbyMode);
+    apply(fastest,'single');
     return;
   }
   const fast = el('route-fast');
@@ -483,15 +567,18 @@ function showRouteComparison({fastest,quieter}, nearbyMode) {
   const comparison = el('route-comparison');
   const extra = durationMinutes(quieter) - durationMinutes(fastest);
   const saved = formatExposure(fastest.exposure.nearby - quieter.exposure.nearby);
-  comparison.textContent = 'Тихий вариант: на ' + extra + ' мин дольше, на ' + saved + ' меньше ' + (nearbyMode ? 'рядом с крупными дорогами.' : 'вдоль крупных дорог.');
+  comparison.textContent = (extra ? 'На ' + extra + ' мин дольше. ' : 'Примерно то же время. ') + 'На ' + saved + ' меньше ' + (nearbyMode ? 'рядом с крупными дорогами.' : 'вдоль крупных дорог.');
   comparison.hidden = false;
   el('route-options').hidden = false;
   fast.textContent = 'Быстрее · ' + durationMinutes(fastest) + ' мин';
   quiet.textContent = 'Тише · ' + durationMinutes(quieter) + ' мин';
-  function select(mode) {
+  function select(mode,keep = false) {
     fast.setAttribute('aria-pressed', String(mode === 'fast'));
     quiet.setAttribute('aria-pressed', String(mode === 'quiet'));
-    drawRoute(mode === 'fast' ? fastest : quieter, mode, nearbyMode);
+    const route = mode === 'fast' ? fastest : quieter;
+    if (keep) apply(route,mode);
+    else drawRoute(route,mode,nearbyMode);
+    explanation.ontoggle();
   }
   fast.onclick = () => {
     cancelRouteAttempt();
@@ -501,7 +588,7 @@ function showRouteComparison({fastest,quieter}, nearbyMode) {
     cancelRouteAttempt();
     select('quiet');
   };
-  select('quiet');
+  select(firstRoute?.encoded === fastest.encoded ? 'fast' : 'quiet',true);
 }
 async function searchQuietDetours(start,destination,waypoints,locations,fastest,index,signal) {
   const trials = findQuietDetours(fastest,index,locations);
@@ -510,7 +597,6 @@ async function searchQuietDetours(start,destination,waypoints,locations,fastest,
   const cancel = () => controller.abort();
   signal.addEventListener('abort',cancel,{once:true});
   const timeout = setTimeout(cancel,3000);
-  el('route-status').textContent = 'Проверяем обходы по соседним улицам…';
   try {
     const results = await Promise.allSettled(trials.map(async trial => {
       const request = detourParameters(start,destination,waypoints,trial);
@@ -530,6 +616,12 @@ async function buildRoute(start) {
   if (!destination) return;
   setRoutePicking(false);
   cancelRouteAttempt();
+  if (!routeWaypoints.length && metersBetween(start,[destination.lat,destination.lng]) < 5) {
+    resetRouteDisplay();
+    el('route-actions').hidden = false;
+    el('route-status').textContent = 'Старт рядом с назначением. Выберите более дальнюю точку.';
+    return;
+  }
   const controller = new AbortController();
   routeRequest = controller;
   const timeout = setTimeout(() => controller.abort(), 14000);
@@ -538,9 +630,19 @@ async function buildRoute(start) {
   try {
     const waypoints = routeWaypoints;
     const parameters = ['fast','quiet'].map(profile => routingParameters(start,destination,profile,waypoints));
-    const responses = (await Promise.allSettled(parameters.map(parameter =>
-      valhalla('route', parameter, controller.signal)
-    ))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
+    let firstRoute;
+    const responses = (await Promise.allSettled(parameters.map(async parameter => {
+      const response = await valhalla('route',parameter,controller.signal);
+      if (!firstRoute && routeRequest === controller && response) {
+        const [candidate] = collectRoutes([response],parameter.locations);
+        if (candidate) {
+          firstRoute = candidate;
+          resetRouteDisplay();
+          drawRoute(candidate,'single',false);
+        }
+      }
+      return response;
+    }))).flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
     if (routeRequest !== controller) return;
     const candidates = collectRoutes(responses, parameters[0].locations);
     if (!candidates.length) {
@@ -570,7 +672,12 @@ async function buildRoute(start) {
         comparison = compareRoutes(eligibleRoutes(expanded));
       }
     }
-    showRouteComparison(comparison,Boolean(index));
+    const firstScored = scored.find(route => route.encoded === firstRoute?.encoded);
+    if (!comparison.quieter && firstScored && comparison.fastest.duration >= firstScored.duration &&
+        improvesExposure(comparison.fastest,firstScored)) {
+      comparison = {fastest:firstScored,quieter:comparison.fastest};
+    }
+    showRouteComparison(comparison,Boolean(index),firstRoute);
   } catch {
     if (routeRequest === controller) reportRouteFailure('Сервис маршрутов недоступен. Попробуйте ещё раз.');
   } finally {
@@ -639,6 +746,18 @@ el('address-form').addEventListener('submit', async event => {
   }
 });
 el('clear-route').onclick = clearRoute;
+el('route-change-address').onclick = () => {
+  el('address-form').hidden = !el('address-form').hidden;
+  if (!el('address-form').hidden) el('route-address').focus({preventScroll:true});
+  else clearAddressSearch();
+};
+el('route-edit-start').onclick = () => {
+  cancelRouteAttempt();
+  el('route-actions').hidden = false;
+  el('route-edit-start').hidden = true;
+  setRoutePicking(true);
+  el('route-pick').focus({preventScroll:true});
+};
 el('route-pick').onclick = () => {
   setPinPicking(false);
   cancelRouteAttempt();

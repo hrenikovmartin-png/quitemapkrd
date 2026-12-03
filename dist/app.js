@@ -1014,22 +1014,69 @@ el('reset').onclick = () => {
   if (!places.length) { map.setView(center,12); return; }
   map.fitBounds(places.map(place => [place.lat,place.lng]), {padding:[55,55],maxZoom:13});
 };
-el('locate').onclick = () => {
-  if (!navigator.geolocation) { notify('Геолокация недоступна в этом браузере'); return; }
-  const button = el('locate');
-  button.disabled = true;
-  navigator.geolocation.getCurrentPosition(({coords}) => {
-    button.disabled = false;
+const locateButton = el('locate');
+let locationWatch;
+function stopLocationWatch() {
+  const watch = locationWatch;
+  locationWatch = undefined;
+  if (watch?.id !== undefined) navigator.geolocation.clearWatch(watch.id);
+  userMarker?.remove();
+  userMarker = undefined;
+  locateButton.setAttribute('aria-pressed','false');
+  locateButton.title = 'Моё местоположение';
+}
+locateButton.onclick = () => {
+  if (locationWatch) {
+    stopLocationWatch();
+    notify('Отслеживание остановлено.');
+    return;
+  }
+  if (!navigator.geolocation?.watchPosition) {
+    notify('Геолокация недоступна в этом браузере.');
+    return;
+  }
+
+  const watch = {centered:false, status:'waiting'};
+  locationWatch = watch;
+  locateButton.setAttribute('aria-pressed','true');
+  locateButton.title = 'Остановить отслеживание';
+  notify('Определяем местоположение…');
+  watch.id = navigator.geolocation.watchPosition(({coords}) => {
+    if (locationWatch !== watch) return;
     const point = [coords.latitude, coords.longitude];
-    if (!inArea(point)) { notify(outsideArea); return; }
-    userMarker?.remove();
-    userMarker = L.circleMarker(point, {radius:8,color:'#fff',weight:3,fillColor:'#317ac2',fillOpacity:1}).addTo(map).bindTooltip('Вы здесь');
-    map.setView(point, 14);
-  }, () => {
-    button.disabled = false;
-    notify('Не удалось получить местоположение. Проверьте разрешение браузера.');
-  }, {timeout:8000, maximumAge:60000});
+    if (!inArea(point)) {
+      userMarker?.remove();
+      userMarker = undefined;
+      if (watch.status !== 'outside') notify('Вы за пределами карты Краснодара.');
+      watch.status = 'outside';
+      return;
+    }
+    if (!userMarker) {
+      userMarker = L.circleMarker(point, {
+        radius:8,color:'#fff',weight:3,fillColor:'#317ac2',fillOpacity:1,className:'live-location'
+      }).addTo(map).bindTooltip('Вы здесь');
+    } else {
+      userMarker.setLatLng(point).setTooltipContent('Вы здесь');
+    }
+    watch.status = 'active';
+    if (!watch.centered) {
+      watch.centered = true;
+      map.setView(point,Math.max(map.getZoom(),14),{animate:false});
+      notify('Метка будет двигаться вместе с вами. Чтобы остановить, нажмите на прицел ещё раз.');
+    }
+  }, error => {
+    if (locationWatch !== watch) return;
+    if (error.code === 1) {
+      stopLocationWatch();
+      notify('Разрешите сайту доступ к местоположению в настройках браузера.');
+    } else if (watch.status !== 'unavailable') {
+      watch.status = 'unavailable';
+      userMarker?.setTooltipContent('Последнее известное местоположение');
+      notify('Сигнал местоположения потерян. Ожидаем обновления.');
+    }
+  }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
 };
+window.addEventListener('pagehide',stopLocationWatch);
 document.addEventListener('click', event => {
   const close = event.target.closest('[data-close]');
   if (close) close.closest('dialog').close();

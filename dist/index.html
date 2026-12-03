@@ -7,16 +7,17 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=route-interface">
+<link rel="stylesheet" href="style.css?v=help-guide">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=route-interface"></script>
+<script type="module" src="app.js?v=help-guide"></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./" aria-label="QuietMap, главная"><span class="logo" data-icon="waves"></span>quiet<span>map</span><i></i></a>
-  <nav aria-label="Разделы"><button id="explore" class="nav active"><span data-icon="map"></span>Карта</button><button id="saved" class="nav"><span data-icon="heart"></span>Избранное <span id="saved-count" hidden></span></button></nav>
+  <nav aria-label="Разделы"><button id="explore" class="nav active" aria-label="Карта" title="Карта"><span data-icon="map"></span><span class="nav-label">Карта</span></button><button id="saved" class="nav" aria-label="Избранное" title="Избранное"><span data-icon="heart"></span><span class="nav-label">Избранное</span> <span id="saved-count" hidden></span></button></nav>
   <div class="top-actions">
+    <button id="open-help" class="secondary" type="button" aria-label="Помощь" title="Помощь" aria-haspopup="dialog"><span data-icon="help"></span><span class="help-label">Помощь</span></button>
     <label class="theme-control"><span data-icon="layers"></span><span>Тема</span>
       <select id="theme-select" aria-label="Тема карты">
         <option value="atlas">Зелёный атлас</option>
@@ -94,6 +95,64 @@
   <div id="map-message" class="map-message" hidden></div>
 </section>
 </main>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="help-guide">
+    <div class="dialog-head">
+      <h2 id="help-title">Как пользоваться QuietMap</h2>
+      <button class="close" type="button" aria-label="Закрыть инструкцию" data-close autofocus><span data-icon="x"></span></button>
+    </div>
+    <ol class="help-start">
+      <li>Откройте <b>«Пеший маршрут»</b> под поиском мест.</li>
+      <li>В разделе <b>«Откуда»</b> выберите старт на карте или нажмите <b>«От меня»</b>. В разделе <b>«Куда»</b> выберите финиш на карте или найдите адрес.</li>
+      <li>Нажмите <b>«Построить маршрут»</b>. Откройте <b>«Как идти»</b>, чтобы увидеть шаги и подсветить нужный участок.</li>
+    </ol>
+    <details>
+      <summary>Кнопки маршрута</summary>
+      <dl>
+        <dt>Старт на карте / Финиш на карте</dt><dd>После нажатия выберите точку на карте. «Отменить выбор» выходит из этого режима.</dd>
+        <dt>От меня</dt><dd>Задаёт старт по вашему местоположению. Браузер попросит разрешение.</dd>
+        <dt>Найти адрес → Найти</dt><dd>Введите улицу и номер дома, затем нажмите на нужный адрес в результатах.</dd>
+        <dt>Остановки / Через метку</dt><dd>Добавляет сохранённую метку в путь. Крестик рядом с остановкой убирает её.</dd>
+        <dt>Тише / Быстрее</dt><dd>Переключает варианты, когда найден подходящий обход. «Тише» означает меньше пути рядом с крупными дорогами по оценке карты.</dd>
+        <dt>Как идти / Финиш</dt><dd>Нажмите на шаг, чтобы подсветить его на карте, или на финиш, чтобы показать конец пешего пути.</dd>
+        <dt>Оценка тишины</dt><dd>Показывает, сколько пути проходит рядом с крупными дорогами или вдоль них.</dd>
+        <dt>Изменить точки и остановки / ×</dt><dd>Первый пункт позволяет отредактировать маршрут, крестик вверху закрывает его.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Кнопки на карте</summary>
+      <dl>
+        <dt><span data-icon="pin"></span> Поставить метку</dt><dd>Нажмите на карту, дайте точке имя и выберите «Сохранить метку». Она появится в «Моих метках» в этом браузере.</dd>
+        <dt><span data-icon="locate"></span> Моё местоположение</dt><dd>Показывает, где вы сейчас, после разрешения браузера.</dd>
+        <dt><span data-icon="plus"></span><span data-icon="minus"></span> Увеличить / Уменьшить</dt><dd>Приближает и отдаляет карту.</dd>
+        <dt><span data-icon="expand"></span> Показать все места</dt><dd>Подбирает масштаб, чтобы увидеть места из текущего списка.</dd>
+        <dt><span data-icon="list"></span> Список / На весь экран</dt><dd>На телефоне переключает список мест и полноэкранную карту.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Поиск мест и избранное</summary>
+      <dl>
+        <dt><span data-icon="map"></span><span data-icon="heart"></span> Карта / Избранное</dt><dd>«Карта» возвращает к общему каталогу. «Избранное» показывает то, что вы отметили сердечком.</dd>
+        <dt>Поиск, категории и сортировка</dt><dd>Поиск находит места из каталога по названию или адресу. Категории и сортировка помогают сузить список или изменить порядок.</dd>
+        <dt><span data-icon="heart"></span> Сердечко</dt><dd>Добавляет место в избранное или убирает его оттуда.</dd>
+        <dt>Карточка или значок места</dt><dd>Открывает описание и фото, если оно есть. «Построить маршрут» сразу подставляет место в поле «Куда».</dd>
+        <dt>Переименовать / Удалить метку</dt><dd>Эти кнопки находятся в карточке вашей метки.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Кнопки вверху сайта</summary>
+      <dl>
+        <dt><span data-icon="layers"></span> Тема</dt><dd>Меняет оформление карты и сайта.</dd>
+        <dt><span data-icon="plus"></span> Добавить место</dt><dd>Открывает форму с названием, адресом и оценкой. «Выбрать точку на карте» подставляет координаты, «Сохранить место» добавляет запись в этом браузере.</dd>
+        <dt><span data-icon="help"></span> Помощь</dt><dd>Открывает эту инструкцию снова.</dd>
+      </dl>
+    </details>
+    <div class="help-actions">
+      <button class="secondary" type="button" data-close>К карте</button>
+      <button id="help-route" class="primary" type="button">К маршруту</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="details"><div id="details-body"></div></dialog>
 <dialog id="pin-dialog" aria-labelledby="pin-dialog-title">
 <form id="pin-form">

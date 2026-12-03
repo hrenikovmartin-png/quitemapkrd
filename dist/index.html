@@ -7,10 +7,10 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=help-guide">
+<link rel="stylesheet" href="style.css?v=live-location">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=help-guide"></script>
+<script type="module" src="app.js?v=live-location"></script>
 </head>
 <body>
 <header class="top">
@@ -90,7 +90,7 @@
       <button id="route-build" class="primary" type="button" disabled>Построить маршрут</button>
     </details>
   </section>
-  <div class="map-controls"><button id="add-pin" class="map-button" aria-label="Поставить метку" title="Поставить метку" aria-pressed="false"><span data-icon="pin"></span></button><button id="locate" class="map-button" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
+  <div class="map-controls"><button id="add-pin" class="map-button" aria-label="Поставить метку" title="Поставить метку" aria-pressed="false"><span data-icon="pin"></span></button><button id="locate" class="map-button" aria-pressed="false" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
   <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span><span><i class="unverified"></i> Требует проверки</span></div>
   <div id="map-message" class="map-message" hidden></div>
 </section>
@@ -123,7 +123,7 @@
       <summary>Кнопки на карте</summary>
       <dl>
         <dt><span data-icon="pin"></span> Поставить метку</dt><dd>Нажмите на карту, дайте точке имя и выберите «Сохранить метку». Она появится в «Моих метках» в этом браузере.</dd>
-        <dt><span data-icon="locate"></span> Моё местоположение</dt><dd>Показывает, где вы сейчас, после разрешения браузера.</dd>
+        <dt><span data-icon="locate"></span> Моё местоположение</dt><dd>После разрешения браузера показывает синюю точку и обновляет её по мере движения. Нажмите ещё раз, чтобы остановить.</dd>
         <dt><span data-icon="plus"></span><span data-icon="minus"></span> Увеличить / Уменьшить</dt><dd>Приближает и отдаляет карту.</dd>
         <dt><span data-icon="expand"></span> Показать все места</dt><dd>Подбирает масштаб, чтобы увидеть места из текущего списка.</dd>
         <dt><span data-icon="list"></span> Список / На весь экран</dt><dd>На телефоне переключает список мест и полноэкранную карту.</dd>

@@ -204,3 +204,5 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
  .top .nav .nav-label{display:none}
  #saved-count{position:absolute;top:-3px;right:-3px;padding:1px 3px}
 }
+
+#locate[aria-pressed=true]{background:var(--green);color:var(--on-accent)}

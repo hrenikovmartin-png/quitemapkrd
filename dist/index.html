@@ -7,10 +7,10 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=live-location">
+<link rel="stylesheet" href="style.css?v=map-motion">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=live-location"></script>
+<script type="module" src="app.js?v=map-motion"></script>
 </head>
 <body>
 <header class="top">
@@ -123,7 +123,7 @@
       <summary>Кнопки на карте</summary>
       <dl>
         <dt><span data-icon="pin"></span> Поставить метку</dt><dd>Нажмите на карту, дайте точке имя и выберите «Сохранить метку». Она появится в «Моих метках» в этом браузере.</dd>
-        <dt><span data-icon="locate"></span> Моё местоположение</dt><dd>После разрешения браузера показывает синюю точку и обновляет её по мере движения. Нажмите ещё раз, чтобы остановить.</dd>
+        <dt><span data-icon="locate"></span> Моё местоположение</dt><dd>После разрешения браузера показывает синюю точку и обновляет её по мере движения. Круг вокруг неё показывает точность. Нажмите ещё раз, чтобы остановить.</dd>
         <dt><span data-icon="plus"></span><span data-icon="minus"></span> Увеличить / Уменьшить</dt><dd>Приближает и отдаляет карту.</dd>
         <dt><span data-icon="expand"></span> Показать все места</dt><dd>Подбирает масштаб, чтобы увидеть места из текущего списка.</dd>
         <dt><span data-icon="list"></span> Список / На весь экран</dt><dd>На телефоне переключает список мест и полноэкранную карту.</dd>

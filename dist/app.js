@@ -281,7 +281,7 @@ function placePhotoMarkup(photo) {
 function openDetails(place) {
   selectedId = place.id;
   render();
-  map.panTo([place.lat,place.lng],{animate:!reducedMotion.matches});
+  if (mobile.matches) setExpanded(true);
   const score = catalogScore(place);
   const pin = place.category === 'pin';
   const photo = photoFor(place);
@@ -304,7 +304,22 @@ function openDetails(place) {
     };
     el('delete-pin').onclick = () => deletePin(place);
   }
-  el('details').showModal();
+  const dialog = el('details');
+  dialog.showModal();
+  requestAnimationFrame(() => {
+    if (!dialog.open || selectedId !== place.id) return;
+    map.invalidateSize();
+    const zoom = Math.max(map.getZoom(), 16);
+    const size = map.getSize();
+    const rect = map.getContainer().getBoundingClientRect();
+    const card = dialog.getBoundingClientRect();
+    const visibleCenter = mobile.matches
+      ? L.point(size.x / 2, Math.max(0, card.top - rect.top) / 2)
+      : L.point(Math.max(0, card.left - rect.left) / 2, size.y / 2);
+    const target = map.project([place.lat, place.lng], zoom)
+      .add(size.divideBy(2)).subtract(visibleCenter);
+    map.stop().flyTo(map.unproject(target, zoom), zoom, {animate: !reducedMotion.matches, duration: 0.65});
+  });
 }
 function syncBuildButton() {
   el('route-build').disabled = !routeStart || !routeDestination || Boolean(routeRequest || routePicking) || el('route-location').disabled;

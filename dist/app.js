@@ -1,7 +1,8 @@
+import {makeRouteLink,readRouteLink} from './route-link.mjs';
 import {placePhotos} from './place-photos.mjs?v=local';
 import {area, inArea, segmentInArea} from './city-area.mjs?v=route-stages';
 import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween, collectBackupRoute} from './route-model.mjs?v=route-interface';
-import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=quiet-detours';
+import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=share-route';
 import {findQuietDetours, detourParameters} from './quiet-detours.mjs?v=route-backup';
 
 const paths = {
@@ -95,6 +96,10 @@ let routeFrame;
 let routeSummary = '';
 let stepHighlight;
 let comparisonOverlay;
+let exposureOverlay;
+let displayedSections;
+let shareMode = 'quiet';
+let showingDemo = false;
 let roadIndexRequest;
 let addressRequest;
 let startMarker;
@@ -372,6 +377,12 @@ function setRouteNote(message) {
   note.hidden = !message;
 }
 function resetRouteDisplay() {
+  showingDemo = false;
+  displayedSections = undefined;
+  exposureOverlay?.remove();
+  el('route-section-legend').hidden = true;
+  el('route-share').hidden = true;
+  el('route-share-url').hidden = true;
   routeSummary = '';
   el('route-status').classList.remove('route-metrics');
   el('route-source').hidden = true;
@@ -685,6 +696,9 @@ function drawRoute(route, mode, nearbyMode) {
   const gap = metersBetween(end,[routeDestination.lat,routeDestination.lng]);
   const finish = L.circleMarker(end,{radius:6,color,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,className:'route-arrival-dot ' + modeClass});
   routeLayer = L.featureGroup([outline, path, start, finish]).addTo(map);
+  shareMode = mode === 'fast' ? 'fast' : 'quiet';
+  el('route-share').hidden = false;
+  el('route-share-url').hidden = true;
   routeSummary = durationMinutes(route) + ' мин · ' + formatDistance(route.distance);
   describeExposure(route,nearbyMode);
   el('route-editor').open = false;
@@ -694,14 +708,37 @@ function drawRoute(route, mode, nearbyMode) {
   fitRouteView(path.getBounds(),17);
   revealRoute(route.line,outline,path);
 }
+function renderExposureOverlay() {
+  exposureOverlay?.remove();
+  exposureOverlay = undefined;
+  const detail = el('route-explanation');
+  const legend = el('route-section-legend');
+  legend.hidden = !detail.open || detail.hidden;
+  if (legend.hidden) return;
+  if (!displayedSections) {
+    legend.textContent = 'Для этой оценки подсветка участков недоступна.';
+    return;
+  }
+  if (!displayedSections.length) {
+    legend.textContent = 'Участков рядом с крупными дорогами по этой оценке нет.';
+    return;
+  }
+  legend.textContent = 'Оранжевым выделен путь рядом с крупными дорогами.';
+  exposureOverlay = L.polyline(displayedSections,{color:'#bb5416',weight:6,opacity:1,
+    smoothFactor:0,interactive:false,className:'exposure-section'}).addTo(map);
+  if (stepHighlight && map.hasLayer(stepHighlight)) stepHighlight.bringToFront();
+}
+el('route-explanation').addEventListener('toggle',renderExposureOverlay);
 function describeExposure(route,nearbyMode) {
+  displayedSections = route.exposure?.sections;
   el('route-exposure').textContent = route.exposure
     ? 'Оценка по карте: ' + formatExposure(route.exposure.nearby) + (nearbyMode ? ' рядом с крупными дорогами.' : ' вдоль крупных дорог.')
     : '';
   el('route-explanation').hidden = !route.exposure;
+  renderExposureOverlay();
 }
 
-function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
+function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute, preferredMode) {
   el('route-options').hidden = !quieter;
   el('route-comparison').hidden = !quieter;
   const explanation = el('route-explanation');
@@ -748,6 +785,7 @@ function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
     fast.setAttribute('aria-pressed', String(mode === 'fast'));
     quiet.setAttribute('aria-pressed', String(mode === 'quiet'));
     const route = mode === 'fast' ? fastest : quieter;
+    shareMode = mode;
     if (keep) apply(route,mode);
     else drawRoute(route,mode,nearbyMode);
     explanation.ontoggle();
@@ -762,7 +800,7 @@ function showRouteComparison({fastest,quieter}, nearbyMode, firstRoute) {
     cancelRouteAttempt();
     select('quiet');
   };
-  select(firstRoute?.encoded === fastest.encoded ? 'fast' : 'quiet',true);
+  select(preferredMode ?? (firstRoute?.encoded === fastest.encoded ? 'fast' : 'quiet'),true);
 }
 async function searchQuietDetours(start,destination,waypoints,locations,fastest,index,signal) {
   const trials = findQuietDetours(fastest,index,locations);
@@ -778,7 +816,7 @@ async function searchQuietDetours(start,destination,waypoints,locations,fastest,
       return collectRoutes([response],request.locations);
     }));
     return results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
-      .map(route => ({...route,exposure:estimateRoadExposure(route.line,index)}))
+      .map(route => ({...route,exposure:estimateRoadExposure(route.line,index,true)}))
       .filter(route => improvesExposure(route,fastest));
   } finally {
     clearTimeout(timeout);
@@ -817,7 +855,7 @@ function routeSource(label,backup = false) {
   source.hidden = false;
 }
 
-async function buildRoute(start) {
+async function buildRoute(start,preferredMode) {
   const destination = routeDestination;
   if (!destination) return;
   editRoutePoints();
@@ -883,7 +921,7 @@ async function buildRoute(start) {
     const index = await roadIndex;
     if (routeRequest !== controller) return;
     const eligible = eligibleRoutes(candidates);
-    const scored = index ? eligible.map(route => ({...route, exposure:estimateRoadExposure(route.line,index)})) :
+    const scored = index ? eligible.map(route => ({...route, exposure:estimateRoadExposure(route.line,index,true)})) :
       await scoreFromRoadClasses(eligible,controller.signal);
     if (routeRequest !== controller) return;
     const baseline = compareRoutes(scored);
@@ -902,7 +940,7 @@ async function buildRoute(start) {
         improvesExposure(comparison.fastest,firstScored)) {
       comparison = {fastest:firstScored,quieter:comparison.fastest};
     }
-    showRouteComparison(comparison,Boolean(index),firstRoute);
+    showRouteComparison(comparison,Boolean(index),firstRoute,preferredMode);
     if (comparison.quieter) setRouteNote('');
     else if (!comparison.fastest.exposure) setRouteNote('Данные для оценки тишины недоступны.');
     else if (comparison.fastest !== scored[0]) setRouteNote('Выбран путь дальше от крупных дорог при том же времени пешком.');
@@ -1349,7 +1387,7 @@ async function loadCatalog() {
 }
 loadCatalog();
 
-async function openDemoRoute() {
+async function openDemoRoute(mode) {
   openRoutePanel();
   const controller = new AbortController();
   routeRequest = controller;
@@ -1364,10 +1402,11 @@ async function openDemoRoute() {
     const locations = routingParameters([demo.start.lat,demo.start.lng],demo.destination,'fast').locations;
     const routes = collectRoutes(demo.routes,locations);
     if (!routes.length || !index) throw new Error('Demo unavailable');
-    const scored = eligibleRoutes(routes).map(route => ({...route,exposure:estimateRoadExposure(route.line,index)}));
+    const scored = eligibleRoutes(routes).map(route => ({...route,exposure:estimateRoadExposure(route.line,index,true)}));
     chooseStart([demo.start.lat,demo.start.lng],demo.start.name);
     chooseDestination(demo.destination);
-    showRouteComparison(compareRoutes(scored),true);
+    showingDemo = true;
+    showRouteComparison(compareRoutes(scored),true,undefined,mode);
     routeSource('Демонстрационный маршрут · ' + demo.start.name);
   } catch {
     if (routeRequest === controller) reportRouteFailure('Не удалось загрузить пример маршрута.');
@@ -1397,7 +1436,55 @@ helpDialog.addEventListener('close', () => {
   }
 });
 
-if (new URLSearchParams(location.search).get('demo') === '1') openDemoRoute();
+function currentRouteLink() {
+  const name = el('route-start-name').textContent;
+  const start = {lat:routeStart[0],lng:routeStart[1],name:name === 'Моё местоположение' ? 'Старт' : name};
+  return makeRouteLink(location.href,[start,...routeWaypoints,routeDestination],shareMode,showingDemo);
+}
+el('route-share').onclick = async () => {
+  const link = currentRouteLink();
+  try {
+    if (navigator.share) await navigator.share({title:'Пеший маршрут QuietMap',url:link});
+    else {
+      await navigator.clipboard.writeText(link);
+      notify('Ссылка на маршрут скопирована.');
+    }
+  } catch (error) {
+    if (error.name === 'AbortError' || !routeSummary || currentRouteLink() !== link) return;
+    const field = el('route-share-url');
+    field.value = link;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    notify('Скопируйте выделенную ссылку.');
+  }
+};
+
+function openLinkedRoute() {
+  const shared = readRouteLink(location.hash);
+  if (!shared) {
+    openRoutePanel();
+    el('route-status').textContent = 'Не удалось прочитать маршрут. Выберите точки в Краснодаре.';
+    return;
+  }
+  const {points,mode} = shared;
+  openRoutePanel();
+  chooseStart([points[0].lat,points[0].lng],points[0].name);
+  const end = points.at(-1);
+  chooseDestination(seed.find(place => place.name === end.name && place.lat === end.lat && place.lng === end.lng) || end);
+  routeWaypoints = points.slice(1,-1).map((point,i) => ({...point,id:'shared-stop-' + i}));
+  renderWaypoints();
+  buildRoute(routeStart,mode);
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#route=')) {
+    if (helpDialog.open) helpDialog.close();
+    openLinkedRoute();
+  }
+});
+const query = new URLSearchParams(location.search);
+if (location.hash.startsWith('#route=')) openLinkedRoute();
+else if (query.get('demo') === '1') openDemoRoute(query.get('mode') === 'fast' ? 'fast' : 'quiet');
 else {
   let seen = false;
   try { seen = localStorage.getItem(helpStorageKey) === '1'; } catch { /* Show the guide when preferences are unavailable. */ }

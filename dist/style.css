@@ -217,3 +217,6 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
  .route-point-pulse{animation:route-point-focus .55s ease-out both}
  @keyframes route-point-focus{from{stroke-width:8}}
 }
+.route-share-url{width:100%;margin:4px 0;padding:7px;border:1px solid var(--stroke);border-radius:6px;color:var(--text);background:var(--base)}
+#route-section-legend{font-size:.875rem}
+:root[data-theme="evening"] .exposure-section{stroke:#ffb165}

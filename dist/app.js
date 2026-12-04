@@ -1,5 +1,5 @@
 import {makeRouteLink,readRouteLink} from './route-link.mjs';
-import {placePhotos} from './place-photos.mjs?v=local';
+import {placePhotos} from './place-photos.mjs?v=catalog-52';
 import {area, inArea, segmentInArea} from './city-area.mjs?v=route-stages';
 import {routingParameters, collectRoutes, eligibleRoutes, compareRoutes, durationMinutes, improvesExposure, metersBetween, collectBackupRoute} from './route-model.mjs?v=route-interface';
 import {createRoadIndex, estimateRoadExposure} from './road-proximity.mjs?v=share-route';
@@ -201,7 +201,7 @@ function thumbnailFor(place) {
 function setPlacePhoto(container, photo, alt, onError) {
   const image = container.querySelector('img[data-place-photo]');
   image.addEventListener('error', onError, {once:true});
-  image.alt = alt;
+  image.alt = photo.aerial && alt ? photo.caption + ' · ' + alt : alt;
   image.src = photo.url;
 }
 function render() {
@@ -233,8 +233,9 @@ function render() {
     const pin = place.category === 'pin';
     const photo = photoFor(place);
     const thumbnail = photo ? '<img data-place-photo loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">' : thumbnailFor(place);
+    const viewLabel = photo?.aerial ? '<span>Вид сверху</span><span>·</span>' : '';
     const scoreBadge = score === null ? '<span>Требует проверки</span>' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + '</span>';
-    article.innerHTML = `${thumbnail}<div><div class="meta">${pin ? '' : scoreBadge + '<span>·</span>'}<span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
+    article.innerHTML = `${thumbnail}<div><div class="meta">${viewLabel}${pin ? '' : scoreBadge + '<span>·</span>'}<span>${categories[place.category].name}</span></div><h3>${name}</h3><p>${escapeText(place.address)}</p></div><button class="heart" aria-label="${favoriteLabel(place)}: ${name}" aria-pressed="${favorites.includes(place.id)}">${icon('heart')}</button>`;
     if (photo) setPlacePhoto(article, photo, '', event => {
       event.currentTarget.outerHTML = thumbnailFor(place);
     });
@@ -276,7 +277,9 @@ function render() {
   }
 }
 function placePhotoMarkup(photo) {
-  return `<figure class="detail-photo"><img class="detail-image" data-place-photo decoding="async" referrerpolicy="no-referrer" alt=""><figcaption>${photo.caption ? escapeText(photo.caption) : "Фото"} · <a class="source-link" href="${escapeText(photo.page)}" target="_blank" rel="noopener noreferrer">${escapeText(photo.author)} / Wikimedia Commons</a> · <a class="source-link" href="${escapeText(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${photo.license}</a> · Размер уменьшен</figcaption></figure>`;
+  const credit = photo.source || photo.author + ' / Wikimedia Commons';
+  const license = photo.licenseUrl ? ` · <a class="source-link" href="${escapeText(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${escapeText(photo.license)}</a> · Размер уменьшен` : '';
+  return `<figure class="detail-photo"><img class="detail-image" data-place-photo decoding="async" referrerpolicy="no-referrer" alt=""><figcaption>${escapeText(photo.caption || 'Фото')} · <a class="source-link" href="${escapeText(photo.page)}" target="_blank" rel="noopener noreferrer">${escapeText(credit)}</a>${license}</figcaption></figure>`;
 }
 function openDetails(place) {
   selectedId = place.id;

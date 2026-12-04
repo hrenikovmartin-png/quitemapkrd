@@ -49,7 +49,9 @@ function nearbyWeight(index, x, y, unitX, unitY) {
   return weight;
 }
 
-export function estimateRoadExposure(line, index) {
+export function estimateRoadExposure(line, index, includeSections = false) {
+  const sections = [];
+  let section = [];
   let nearby = 0;
   let weighted = 0;
   let run = 0;
@@ -59,7 +61,9 @@ export function estimateRoadExposure(line, index) {
     if (run >= minimumRun) {
       nearby += run;
       weighted += runWeighted;
+      if (includeSections) sections.push(section);
     }
+    if (includeSections && run > 0) section = [];
     run = 0;
     runWeighted = 0;
   }
@@ -76,14 +80,17 @@ export function estimateRoadExposure(line, index) {
       const along = (step + 0.5) / steps;
       const weight = nearbyWeight(index, x + dx * along, y + dy * along, dx / length, dy / length);
       if (weight) {
+        if (includeSections && !run) section.push(index.unproject([x + dx * step / steps,y + dy * step / steps]));
+        if (includeSections && step === steps - 1) section.push(line[i]);
         run += stepLength;
         runWeighted += stepLength * weight;
       } else {
+        if (includeSections && run && step > 0) section.push(index.unproject([x + dx * step / steps,y + dy * step / steps]));
         flush();
       }
     }
     [x,y] = [endX,endY];
   }
   flush();
-  return {nearby,weighted};
+  return includeSections ? {nearby,weighted,sections} : {nearby,weighted};
 }

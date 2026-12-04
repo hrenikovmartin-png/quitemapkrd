@@ -7,10 +7,10 @@
 <meta name="description" content="QuietMap — карта тихих мест Краснодара для прогулок, чтения и отдыха.">
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=map-motion">
+<link rel="stylesheet" href="style.css?v=share-route">
 <link rel="stylesheet" href="themes.css">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=map-motion"></script>
+<script type="module" src="app.js?v=share-route"></script>
 </head>
 <body>
 <header class="top">
@@ -61,7 +61,9 @@
       <button id="route-arrival" type="button" class="route-link"></button>
       <div id="route-destination-photo"></div>
     </details>
-    <details id="route-explanation" class="route-details" hidden><summary>Оценка тишины</summary><p id="route-exposure"></p><p id="route-overlay-legend" hidden>Пунктир — более быстрый путь.</p></details>
+    <details id="route-explanation" class="route-details" hidden><summary>Оценка тишины</summary><p id="route-exposure"></p><p id="route-section-legend" hidden></p><p id="route-overlay-legend" hidden>Пунктир — более быстрый путь.</p></details>
+    <button id="route-share" type="button" class="route-link" hidden>Поделиться маршрутом</button>
+    <input id="route-share-url" class="route-share-url" aria-label="Ссылка на маршрут для копирования" readonly hidden>
     <small id="route-source" hidden></small>
     <details id="route-editor" class="route-details" open>
       <summary id="route-edit" hidden>Изменить точки и остановки</summary>
@@ -115,7 +117,8 @@
         <dt>Остановки / Через метку</dt><dd>Добавляет сохранённую метку в путь. Крестик рядом с остановкой убирает её.</dd>
         <dt>Тише / Быстрее</dt><dd>Переключает варианты, когда найден подходящий обход. «Тише» означает меньше пути рядом с крупными дорогами по оценке карты.</dd>
         <dt>Как идти / Финиш</dt><dd>Нажмите на шаг, чтобы подсветить его на карте, или на финиш, чтобы показать конец пешего пути.</dd>
-        <dt>Оценка тишины</dt><dd>Показывает, сколько пути проходит рядом с крупными дорогами или вдоль них.</dd>
+        <dt>Оценка тишины</dt><dd>Показывает расстояние рядом с крупными дорогами. По данным карты эти участки выделяются оранжевым.</dd>
+        <dt>Поделиться маршрутом</dt><dd>Ссылка сохраняет старт, остановки, финиш и выбранный вариант. При открытии обычный маршрут рассчитывается заново.</dd>
         <dt>Изменить точки и остановки / ×</dt><dd>Первый пункт позволяет отредактировать маршрут, крестик вверху закрывает его.</dd>
       </dl>
     </details>

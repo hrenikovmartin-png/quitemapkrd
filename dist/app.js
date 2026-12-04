@@ -60,6 +60,7 @@ try {
 }
 themeSelect.addEventListener('change', () => {
   applyTheme(themeSelect.value);
+  requestAnimationFrame(() => map.invalidateSize());
   try { localStorage.setItem('quietmap.theme',themeSelect.value); } catch { /* The theme still applies for this visit. */ }
 });
 

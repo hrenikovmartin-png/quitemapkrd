@@ -111,3 +111,48 @@ dialog {border-color:var(--stroke)}
 [data-theme="sun"] :is(.map-button,.route-panel button,.place h3) {font-weight:750}
 [data-theme="projector"] #route-status {font-size:clamp(18px,2vw,24px);font-weight:750}
 [data-theme="projector"] :is(#route-comparison,.route-options button) {font-size:16px}
+
+/* Photo index: the photographs lead and the address sits below each one. */
+[data-theme="gallery"] .places {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+[data-theme="gallery"] .place {display:flex;flex-direction:column;align-items:stretch;overflow:hidden;padding:0 0 12px;border-radius:16px;gap:8px}
+[data-theme="gallery"] .place :is(img,.pin-thumbnail) {width:100%;height:auto;aspect-ratio:3/2;border-radius:0}
+[data-theme="gallery"] .place>div:not(.pin-thumbnail) {padding-inline:10px}
+[data-theme="gallery"] .meta {flex-wrap:wrap;gap:3px}
+[data-theme="gallery"] .place .heart,[data-theme="postcard"] .place .heart {position:absolute;top:6px;right:6px;background:var(--panel);color:var(--text);border-radius:50%}
+[data-theme="gallery"] .route-panel {border-radius:20px;box-shadow:0 8px 26px #162c242e}
+
+/* Journal: numbered entries, ruled pages, and a bound inner margin. */
+[data-theme="journal"] {--base:#f3ecdb;--panel:#fffaf0;--top:#faf3e6;--green:#415542;--text:#312b23}
+[data-theme="journal"] .sidebar {border-inline-start:8px solid #69503b;background:repeating-linear-gradient(0deg,transparent 0 31px,#98795124 31px 32px)}
+[data-theme="journal"] :is(h1,h2,.place h3,.brand) {font-family:Georgia,serif}
+[data-theme="journal"] .places {counter-reset:entry;gap:0}
+[data-theme="journal"] .place {counter-increment:entry;border:0;border-bottom:1px solid #ae9b7e;border-radius:0;padding:13px 0;grid-template-columns:30px 52px minmax(0,1fr) 32px}
+[data-theme="journal"] .place::before {content:counter(entry,decimal-leading-zero);font:italic 16px Georgia,serif;color:#66523d}
+[data-theme="journal"] .place :is(img,.pin-thumbnail) {width:52px;height:52px;border-radius:50%}
+[data-theme="journal"] .route-panel {border-left:6px solid #69503b;border-radius:3px}
+
+/* Compact directory: a right-hand index and squared controls. */
+[data-theme="dispatch"] {--base:#eaf0f3;--panel:#f8fbfc;--top:#e2ebef;--green:#17475a;--text:#102e38;--wash:#dae7ec}
+[data-theme="dispatch"] :is(.place,.chip,.search,.nav,.primary,.secondary,.route-panel,.map-button) {border-radius:3px}
+[data-theme="dispatch"] .intro {padding:16px}
+[data-theme="dispatch"] h1 {font-size:30px;margin:10px 0}
+[data-theme="dispatch"] h1 br {display:none}
+[data-theme="dispatch"] .places {gap:0;padding-inline:16px}
+[data-theme="dispatch"] .place {grid-template-columns:44px minmax(0,1fr) 32px;border-width:0 0 1px;padding:6px}
+[data-theme="dispatch"] .place :is(img,.pin-thumbnail) {width:44px;height:40px;border-radius:2px}
+[data-theme="dispatch"] .route-panel {border-top:5px solid var(--green)}
+@media(min-width:900px){
+  [data-theme="dispatch"] main {grid-template-columns:minmax(0,1fr) minmax(335px,30vw)}
+  [data-theme="dispatch"] .sidebar {grid-area:1/2;border-left:1px solid var(--stroke)}
+  [data-theme="dispatch"] .map-area {grid-area:1/1}
+  [data-theme="gallery"] main {grid-template-columns:minmax(420px,39%) 1fr}
+}
+
+/* Postcards: one landscape per row with a printed caption beneath. */
+[data-theme="postcard"] {--base:#f5e8d1;--panel:#fffaf0;--top:#fcf2df;--text:#35312b;--green:#88402b;--wash:#f2dfcc}
+[data-theme="postcard"] .intro {border-bottom:5px solid transparent;border-image:repeating-linear-gradient(135deg,#ab5945 0 13px,#fff6e3 13px 24px,#48767b 24px 37px,#fff6e3 37px 48px) 5}
+[data-theme="postcard"] :is(h1,.place h3) {font-family:Georgia,serif;font-style:italic}
+[data-theme="postcard"] .place {display:flex;flex-direction:column;align-items:stretch;padding:9px 9px 13px;border-radius:2px;box-shadow:1px 3px 4px #54432c25}
+[data-theme="postcard"] .place :is(img,.pin-thumbnail) {width:100%;height:clamp(115px,16vh,160px);border-radius:0}
+[data-theme="postcard"] .places {gap:18px}
+[data-theme="postcard"] .route-panel {border-radius:2px;border-top:4px double var(--green)}

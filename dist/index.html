@@ -8,9 +8,9 @@
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="style.css?v=place-focus">
-<link rel="stylesheet" href="themes.css?v=map-six">
+<link rel="stylesheet" href="themes.css?v=layouts">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=catalog-52"></script>
+<script type="module" src="app.js?v=layouts"></script>
 </head>
 <body>
 <header class="top">
@@ -20,12 +20,20 @@
     <button id="open-help" class="secondary" type="button" aria-label="Помощь" title="Помощь" aria-haspopup="dialog"><span data-icon="help"></span><span class="help-label">Помощь</span></button>
     <label class="theme-control"><span data-icon="layers"></span><span>Вид карты</span>
       <select id="theme-select" aria-label="Вид карты">
+        <optgroup label="Классический интерфейс">
         <option value="atlas">Зелёный атлас</option>
         <option value="evening">Вечерний город</option>
         <option value="paper">Бумажная карта</option>
         <option value="kuban">Набережная Кубани</option>
         <option value="sun">Яркое солнце</option>
         <option value="projector">Для проектора</option>
+        </optgroup>
+        <optgroup label="Другие оформления сайта">
+          <option value="gallery">Фотопутеводитель</option>
+          <option value="journal">Полевой дневник</option>
+          <option value="dispatch">Диспетчерская</option>
+          <option value="postcard">Открытка с юга</option>
+        </optgroup>
       </select>
     </label>
     <button id="add" class="primary" aria-label="Добавить место" title="Добавить место"><span data-icon="plus"></span><span class="add-label">Добавить место</span></button>

@@ -231,3 +231,31 @@ dialog {border-color:var(--stroke)}
 [data-theme="botanica"] .place>:is(img,.pin-thumbnail) {width:86px;height:76px;border-radius:50% 12% 50% 12%;border:3px solid #f9faef}
 [data-theme="botanica"] .place h3 {font:600 18px/1.14 Georgia,serif}
 [data-theme="botanica"] .route-panel {border-radius:22px 4px 22px 4px;box-shadow:0 8px 20px #334e3024}
+
+@media(max-width:680px){
+  .top {
+    position:sticky;top:0;height:calc(62px + env(safe-area-inset-top));
+    padding-top:env(safe-area-inset-top);padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right));
+    gap:2px;grid-template-columns:minmax(0,1fr) auto auto;
+  }
+  .top nav,.top .top-actions {gap:0}
+  .top .nav,.top #open-help,.top .theme-control,.top #add {min-width:44px;min-height:44px}
+  .map-area.expanded {top:calc(62px + env(safe-area-inset-top));height:calc(100dvh - 62px - env(safe-area-inset-top))}
+  html:has(.map-area.expanded),html:has(dialog[open]) {overflow:hidden}
+  .sidebar {scroll-margin-top:calc(62px + env(safe-area-inset-top))}
+  .chip,.heart,.close,.map-button,.route-panel button,.detail-actions button {min-height:44px}
+  .heart,.close,.map-button {min-width:44px}
+  .place .heart {justify-self:end}
+  .route-panel {overscroll-behavior:contain;scroll-padding-block:12px}
+  dialog {max-height:calc(100dvh - 20px - env(safe-area-inset-top));overscroll-behavior:contain}
+  #details .details-content {padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .search input,.address-form input,dialog :is(input,select,textarea) {font-size:16px}
+}
+@media(max-width:360px){
+  .top .brand {font-size:18px}
+  .top .logo {display:none}
+}
+@media(max-width:680px){
+  .place,.place>div {min-width:0}
+  .place .meta {flex-wrap:wrap;row-gap:2px}
+}

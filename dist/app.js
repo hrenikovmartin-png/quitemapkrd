@@ -1001,12 +1001,28 @@ el('address-form').addEventListener('submit', async event => {
   parameters.append('layer','locality');
   parameters.append('layer','city');
   try {
-    const response = await fetch('https://photon.komoot.io/api/?' + parameters, {signal:controller.signal});
-    if (!response.ok) throw new Error('Address lookup failed');
-    const data = await response.json();
+    let features;
+    let catalogFallback = false;
+    try {
+      const response = await fetch('https://photon.komoot.io/api/?' + parameters, {signal:controller.signal});
+      if (!response.ok) throw new Error('Address lookup failed');
+      features = (await response.json()).features;
+    } catch {
+      if (addressRequest !== controller) return;
+      catalogFallback = true;
+      const words = value => normalize(value).match(/[а-яёa-z0-9]+/gi) || [];
+      const required = words(query);
+      features = required.length ? seed.filter(place => {
+        const available = words(place.address + ' ' + place.name);
+        return required.every(word => available.includes(word));
+      }).slice(0,8).map(place => ({
+        geometry:{coordinates:[place.lng,place.lat]},
+        properties:{name:place.name + ' · ' + place.address}
+      })) : [];
+    }
     if (addressRequest !== controller) return;
     const labels = new Set();
-    for (const feature of data.features) {
+    for (const feature of features) {
       const [lng, lat] = feature.geometry.coordinates;
       if (!inArea([lat,lng])) continue;
       const properties = feature.properties;
@@ -1029,8 +1045,10 @@ el('address-form').addEventListener('submit', async event => {
       results.append(button);
     }
     results.hidden = !labels.size;
-    status.hidden = !!labels.size;
-    status.textContent = 'Адрес в Краснодаре не найден. Проверьте улицу и номер дома.';
+    status.hidden = !!labels.size && !catalogFallback;
+    status.textContent = catalogFallback
+      ? (labels.size ? 'Совпадения из каталога QuietMap' : 'Поиск адресов недоступен. Выберите финиш на карте.')
+      : 'Адрес в Краснодаре не найден. Проверьте улицу и номер дома.';
   } catch {
     if (addressRequest === controller) status.textContent = 'Поиск адресов недоступен. Попробуйте ещё раз.';
   } finally {

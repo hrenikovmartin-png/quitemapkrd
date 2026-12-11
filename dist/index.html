@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css?v=place-toggle">
 <link rel="stylesheet" href="themes.css?v=map-cleanup">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=ru-addresses"></script>
+<script type="module" src="app.js?v=privacy"></script>
 <script type="module" src="guide.mjs?v=place-toggle"></script>
 </head>
 <body>
@@ -108,6 +108,7 @@
         <label for="waypoint-select">Через метку</label>
         <select id="waypoint-select"><option value="">Выбрать метку</option></select>
       </details>
+      <small>При расчёте маршрута выбранные точки передаются сервису маршрутизации.</small>
       <button id="route-build" class="primary" type="button" disabled>Построить маршрут</button>
     </details>
   </section>

@@ -1,2 +1,2 @@
 ef8452dfa07eeaca96fff8561f07cee24879fad5f1afe6f7fe8f7b56c0c68321  QuietMap-Android.apk
-df92bb1d33b78e151baeac9204acc94afef5e2a68587162b8a71dfe410982d14  QuietMap-Windows-x64.exe
+33e815065e54addba37bc0e3c49bdff744e229bde587178a6531f13ffeb1f26e  QuietMap-Windows-x64.exe

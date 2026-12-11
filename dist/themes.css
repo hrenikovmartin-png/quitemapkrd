@@ -39,7 +39,7 @@
 dialog {border-color:var(--stroke)}
 .map-area,#map {background:var(--map-base);color:var(--map-ink)}
 .leaflet-tile-pane {filter:var(--tile-filter)}
-.map-label,.legend,.map-button,.map-message,.route-panel,.leaflet-container .leaflet-control-attribution {
+.map-label,.map-button,.map-message,.route-panel,.leaflet-container .leaflet-control-attribution {
   background:var(--panel);color:var(--map-ink);border-color:var(--map-line);
 }
 .leaflet-container .leaflet-control-attribution a {color:var(--green)}

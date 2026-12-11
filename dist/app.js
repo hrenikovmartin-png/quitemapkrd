@@ -1110,7 +1110,7 @@ el('route-location').onclick = () => {
 function setExpanded(expanded) {
   mapArea.classList.toggle('expanded', expanded);
   el('toggle-view').setAttribute('aria-pressed', String(expanded));
-  el('toggle-view').innerHTML = expanded ? icon('list') + ' Список' : icon('map') + ' На весь экран';
+  el('toggle-view').innerHTML = expanded ? icon('list') + ' Список' : icon('map') + ' Карта';
   requestAnimationFrame(() => map.invalidateSize());
 }
 function switchSection(onlySaved) {
@@ -1469,7 +1469,7 @@ helpDialog.addEventListener('close', () => {
       el('route-title').focus({preventScroll:true});
     }
   } else {
-    el('open-help').focus({preventScroll:true});
+    el('more-toggle').focus({preventScroll:true});
   }
 });
 

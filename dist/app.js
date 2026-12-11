@@ -115,10 +115,70 @@ const mobile = matchMedia('(max-width: 680px)');
 const bounds = L.latLngBounds([area.south,area.west],[area.north,area.east]);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const map = L.map('map', {zoomControl:false, minZoom:10, maxZoom:19, maxBounds:bounds, maxBoundsViscosity:1}).setView(center,12);
-const tiles = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+// The overview uses the same Web Mercator projection as the detailed tiles.
+const overviewPane = map.createPane('overview');
+overviewPane.style.zIndex = '190';
+overviewPane.style.pointerEvents = 'none';
+overviewPane.style.filter = 'var(--tile-filter)';
+L.imageOverlay('assets/krasnodar-overview.webp', [
+  [44.93369639,38.71582031], [45.18203684,39.19921875]
+], {pane:'overview', interactive:false}).addTo(map);
+
+const tileRequests = new WeakMap();
+const StreetLayer = L.GridLayer.extend({
+  createTile(coords, done) {
+    const tile = document.createElement('div');
+    const path = `/${coords.z}/${coords.x}/${coords.y}.png`;
+    const pending = new Set();
+    let triedBackup = false;
+    let timer;
+    function cleanup() {
+      clearTimeout(timer);
+      for (const image of pending) {
+        image.onload = image.onerror = null;
+        image.removeAttribute('src');
+      }
+      pending.clear();
+      tileRequests.delete(tile);
+    }
+    function backup() {
+      if (triedBackup) return;
+      triedBackup = true;
+      request('https://tile.openstreetmap.de');
+    }
+    function request(origin) {
+      const image = new Image();
+      image.alt = '';
+      image.style.cssText = 'display:block;width:100%;height:100%';
+      pending.add(image);
+      image.onload = () => {
+        pending.delete(image);
+        cleanup();
+        tile.append(image);
+        done(null, tile);
+      };
+      image.onerror = () => {
+        pending.delete(image);
+        if (!triedBackup) backup();
+        else if (!pending.size) {
+          cleanup();
+          done(new Error('Street tile unavailable'), tile);
+        }
+      };
+      image.src = origin + path;
+    }
+    tileRequests.set(tile, cleanup);
+    timer = setTimeout(backup, 8000);
+    request('https://tile.openstreetmap.org');
+    return tile;
+  }
+});
+const tiles = new StreetLayer({
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://tile.openstreetmap.de/">OpenStreetMap.de</a>',
-  maxZoom:19, bounds, noWrap:true
-}).addTo(map);
+  maxZoom:19, noWrap:true, updateWhenIdle:true
+});
+tiles.on('tileunload', ({tile}) => tileRequests.get(tile)?.());
+tiles.addTo(map);
 const markers = L.layerGroup().addTo(map);
 map.attributionControl.addAttribution('Данные о дорогах: <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>');
 

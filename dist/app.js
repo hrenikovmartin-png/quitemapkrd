@@ -84,6 +84,7 @@ let favorites = load('favorites');
 let activeCategory = 'all';
 let savedOnly = false;
 let selectedId;
+let showPlaces = false;
 let picking = false;
 let pinPicking = false;
 let pinDraft;
@@ -316,6 +317,8 @@ function render() {
       replacement?.focus({preventScroll:true});
     });
     el('places').append(article);
+    if (!showPlaces && !chosen && !pin) continue;
+
     const marker = L.marker([place.lat,place.lng], {
       riseOnHover:true,
       icon:L.divIcon({className:'quiet-marker', html:`<div class="pin ${pin ? 'personal-pin' : scoreClass(score)} ${chosen ? 'selected' : ''}">${svg(categories[place.category].icon || place.category)} ${score === null ? '' : scoreText(score)}</div>`, iconSize:[60,34],iconAnchor:[30,17]}),
@@ -1207,6 +1210,13 @@ el('toggle-view').onclick = () => {
   }
   if (mapArea.classList.contains('expanded')) setRoutePicking();
   setExpanded(!mapArea.classList.contains('expanded'));
+};
+const placesToggle = el('toggle-places');
+placesToggle.onclick = () => {
+  showPlaces = !showPlaces;
+  if (!showPlaces) selectedId = undefined;
+  placesToggle.textContent = showPlaces ? 'Скрыть места' : 'Показать места';
+  render();
 };
 el('zoom-in').onclick = () => map.zoomIn();
 el('zoom-out').onclick = () => map.zoomOut();

@@ -62,9 +62,9 @@ h2{font-size:17px;margin:0;font-weight:700}
 .map-area{position:relative;min-width:0;background:#dfe3d3;color:#263325}
 #map{position:absolute;inset:0;background:#e4e6d9;z-index:0}
 .leaflet-tile-pane{filter:sepia(.26) saturate(.8) hue-rotate(15deg) contrast(.96)}
-.map-top,.map-controls,.legend,.map-message{position:absolute;z-index:400}
+.map-top,.map-controls,.map-message{position:absolute;z-index:400}
 .map-top{top:22px;left:22px;right:22px;display:flex;justify-content:space-between;pointer-events:none}
-.map-label,.legend,.map-button,.map-message{background:#f8faef;border:1px solid #cbd4c2;border-radius:11px;box-shadow:0 3px 12px #26392522;color:#263325}
+.map-label,.map-button,.map-message{background:#f8faef;border:1px solid #cbd4c2;border-radius:11px;box-shadow:0 3px 12px #26392522;color:#263325}
 .map-label{display:flex;gap:10px;align-items:center;padding:10px 12px}
 .map-label>[data-icon]{display:grid;place-items:center;background:#e3ecd8;width:33px;height:33px;border-radius:8px;color:#47663d}
 .map-label b,.map-label small{display:block}.map-label b{font-size:14px}.map-label small{color:#5d6e58;font-size:12px;margin-top:2px}
@@ -73,8 +73,6 @@ h2{font-size:17px;margin:0;font-weight:700}
 .map-button:hover{background:#e4efda}
 .zoom{display:grid;box-shadow:0 3px 12px #26392522;border-radius:11px}
 .zoom .map-button{box-shadow:none}.zoom .map-button:first-child{border-radius:11px 11px 0 0}.zoom .map-button:last-child{border-radius:0 0 11px 11px;border-top:0}
-.legend{bottom:38px;left:22px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:12px}
-.legend span{display:flex;gap:5px;align-items:center;white-space:nowrap}.legend i{width:9px;height:9px;border-radius:50%}.legend .very{background:#527747}.legend .quiet{background:var(--quiet)}.legend .moderate{background:var(--moderate)}
 .map-message{top:85px;left:22px;padding:10px 12px;font-size:14px}
 .pin{display:flex;align-items:center;justify-content:center;gap:4px;width:60px;height:34px;border-radius:99px;background:#d9ecb9;border:2px solid #fafcf1;box-shadow:0 3px 10px #2f462c66;color:#263d24;font-family:'Golos Text',sans-serif;font-weight:700;font-size:13px}
 .pin svg{width:14px;height:14px}
@@ -96,8 +94,8 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .detail-image{width:100%;height:178px;object-fit:cover;display:block}
 .detail-actions{display:flex;gap:8px;flex-wrap:wrap}
 #toast{position:fixed;z-index:9999;bottom:18px;left:50%;transform:translateX(-50%);background:var(--green);color:#202e1a;border-radius:9px;padding:10px 14px;font-size:14px;box-shadow:0 4px 15px #0005;text-align:center;max-width:90vw}
-@media(max-width:900px){main{grid-template-columns:365px 1fr}.intro{padding-inline:19px}.listhead{margin-inline:19px}.places,.sidebar-footer{padding-inline:19px}.legend{align-items:flex-start;gap:6px;flex-direction:column}}
-@media(max-width:680px){.top{height:62px;padding:0 11px;gap:5px}.brand{font-size:22px}.logo{width:28px;height:28px;margin-right:5px}.logo svg{width:17px;height:17px}.nav,.primary{padding:9px;font-size:12px;gap:4px}.nav svg,.primary svg{width:14px;height:14px}nav{gap:2px}main{display:block;height:auto}.sidebar{border-right:0;overflow:visible}.intro{padding-top:23px}.map-area{height:46dvh;min-height:290px}.map-top{top:12px;left:12px;right:12px}.map-controls{right:12px;bottom:27px}.legend{bottom:27px;left:12px}.mobile-toggle{display:flex;width:auto;padding:0 9px;gap:5px;font-size:13px}.map-area.expanded{height:calc(100dvh - 62px);position:fixed;inset:62px 0 0;z-index:450}.map-area.expanded .mobile-toggle{display:flex}.map-message{left:12px;top:66px}.top .nav span[data-icon]{display:none}}
+@media(max-width:900px){main{grid-template-columns:365px 1fr}.intro{padding-inline:19px}.listhead{margin-inline:19px}.places,.sidebar-footer{padding-inline:19px}}
+@media(max-width:680px){.top{height:62px;padding:0 11px;gap:5px}.brand{font-size:22px}.logo{width:28px;height:28px;margin-right:5px}.logo svg{width:17px;height:17px}.nav,.primary{padding:9px;font-size:12px;gap:4px}.nav svg,.primary svg{width:14px;height:14px}nav{gap:2px}main{display:block;height:auto}.sidebar{border-right:0;overflow:visible}.intro{padding-top:23px}.map-area{height:46dvh;min-height:290px}.map-top{top:12px;left:12px;right:12px}.map-controls{right:12px;bottom:27px}.mobile-toggle{display:flex;width:auto;padding:0 9px;gap:5px;font-size:13px}.map-area.expanded{height:calc(100dvh - 62px);position:fixed;inset:62px 0 0;z-index:450}.map-area.expanded .mobile-toggle{display:flex}.map-message{left:12px;top:66px}.top .nav span[data-icon]{display:none}}
 .route-panel{position:absolute;z-index:400;top:88px;left:22px;width:min(330px,calc(100% - 44px));max-height:calc(100% - 118px);overflow:auto;padding:16px;background:var(--panel);border:1px solid var(--map-line);border-radius:16px;box-shadow:0 6px 24px #172a2226;color:var(--text);font-size:.875rem;overflow-wrap:anywhere}
 .route-panel .dialog-head{min-height:32px;margin-bottom:8px}
 .route-panel .close{color:var(--muted)}
@@ -119,7 +117,6 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 #route-destination-photo .detail-photo{margin-top:8px}
 #route-destination-photo img{height:128px;border-radius:8px}
 #route-destination-photo figcaption{padding:5px 0 0}
-.route-active .legend{display:none}
 .route-active .map-message{top:22px;left:202px;max-width:calc(100% - 280px)}
 @media(min-width:681px){
  main:has(.route-active){grid-template-columns:minmax(0,1fr)}
@@ -141,8 +138,6 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .address-option{background:#e8efdf;color:#30462b;padding:8px;border-radius:6px;text-align:left}
 .address-option:hover{background:#d7e5cd}
 .pin.unverified{background:#e8ebdf;color:#405144;width:34px;margin-inline:auto}
-.legend .unverified{background:#b3bcae}
-.legend{flex-wrap:wrap}
 .source-link{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .route-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0}
 .route-options .secondary{white-space:normal;line-height:1.25}
@@ -190,7 +185,6 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
 .help-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 @media(max-width:680px){
  #open-help{height:34px;width:34px;padding:0}
- #open-help .help-label{display:none}
 }
 @media(max-width:360px){
  #open-help,.top .theme-control,.top #add{width:29px;height:32px}

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Golos+Text:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/leaflet.css">
-<link rel="stylesheet" href="style.css?v=street-map">
-<link rel="stylesheet" href="themes.css?v=button-guide">
+<link rel="stylesheet" href="style.css?v=map-cleanup">
+<link rel="stylesheet" href="themes.css?v=map-cleanup">
 <script defer src="assets/leaflet.js"></script>
 <script type="module" src="app.js?v=street-map"></script>
 <script type="module" src="guide.mjs"></script>
@@ -112,7 +112,6 @@
     </details>
   </section>
   <div class="map-controls"><button id="add-pin" class="map-button" aria-label="Поставить метку" title="Поставить метку" aria-pressed="false"><span data-icon="pin"></span></button><button id="locate" class="map-button" aria-pressed="false" aria-label="Моё местоположение" title="Моё местоположение"><span data-icon="locate"></span></button><div class="zoom"><button id="zoom-in" class="map-button" aria-label="Увеличить"><span data-icon="plus"></span></button><button id="zoom-out" class="map-button" aria-label="Уменьшить"><span data-icon="minus"></span></button></div><button id="reset" class="map-button" aria-label="Показать все места" title="Показать все места"><span data-icon="expand"></span></button></div>
-  <div class="legend"><b>Уровень тишины</b><span><i class="very"></i> Очень тихо</span><span><i class="quiet"></i> Тихо</span><span><i class="moderate"></i> Умеренно</span><span><i class="unverified"></i> Требует проверки</span></div>
   <div id="map-message" class="map-message" hidden></div>
 </section>
 </main>

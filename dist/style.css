@@ -62,7 +62,7 @@ h2{font-size:17px;margin:0;font-weight:700}
 .map-area{position:relative;min-width:0;background:#dfe3d3;color:#263325}
 #map{position:absolute;inset:0;background:#e4e6d9;z-index:0}
 .leaflet-tile-pane{filter:sepia(.26) saturate(.8) hue-rotate(15deg) contrast(.96)}
-.map-top,.map-controls,.map-message{position:absolute;z-index:400}
+.map-top,.map-controls,.map-message,#toggle-places{position:absolute;z-index:400}
 .map-top{top:22px;left:22px;right:22px;display:flex;justify-content:space-between;pointer-events:none}
 .map-label,.map-button,.map-message{background:#f8faef;border:1px solid #cbd4c2;border-radius:11px;box-shadow:0 3px 12px #26392522;color:#263325}
 .map-label{display:flex;gap:10px;align-items:center;padding:10px 12px}
@@ -70,6 +70,7 @@ h2{font-size:17px;margin:0;font-weight:700}
 .map-label b,.map-label small{display:block}.map-label b{font-size:14px}.map-label small{color:#5d6e58;font-size:12px;margin-top:2px}
 .map-controls{right:22px;bottom:40px;display:grid;gap:8px}
 .map-button{width:41px;height:41px;display:flex;align-items:center;justify-content:center}
+#toggle-places{left:22px;bottom:40px;width:auto;min-height:44px;padding:0 12px;font-weight:600}
 .map-button:hover{background:#e4efda}
 .zoom{display:grid;box-shadow:0 3px 12px #26392522;border-radius:11px}
 .zoom .map-button{box-shadow:none}.zoom .map-button:first-child{border-radius:11px 11px 0 0}.zoom .map-button:last-child{border-radius:0 0 11px 11px;border-top:0}
@@ -123,6 +124,8 @@ dialog input,dialog textarea,dialog select{width:100%;padding:9px;background:var
  main:has(.route-active) .sidebar{display:none}
 }
 @media(max-width:680px){
+ #toggle-places{left:12px;bottom:40px}
+ .route-active #toggle-places{display:none}
  .route-active:not(.expanded) .route-panel{display:none}
  .route-panel{top:auto;bottom:max(28px,env(safe-area-inset-bottom));left:8px;width:calc(100% - 16px);max-height:52%;padding:12px}
  .route-active.expanded .map-controls{display:flex;top:66px;bottom:auto;gap:6px}

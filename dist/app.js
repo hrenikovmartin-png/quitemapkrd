@@ -181,6 +181,7 @@ const tiles = new StreetLayer({
 tiles.on('tileunload', ({tile}) => tileRequests.get(tile)?.());
 tiles.addTo(map);
 const markers = L.layerGroup().addTo(map);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com/" aria-label="Библиотека карт Leaflet">Leaflet</a>');
 map.attributionControl.addAttribution('Данные о дорогах: <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>');
 
 let tileWarning = false;
@@ -341,7 +342,7 @@ function render() {
   }
 }
 function placePhotoMarkup(photo) {
-  const credit = photo.source || photo.author + ' / Wikimedia Commons';
+  const credit = photo.source || photo.author + ' / Викисклад';
   const license = photo.licenseUrl ? ` · <a class="source-link" href="${escapeText(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${escapeText(photo.license)}</a> · Размер уменьшен` : '';
   return `<figure class="detail-photo"><img class="detail-image" data-place-photo decoding="async" referrerpolicy="no-referrer" alt=""><figcaption>${escapeText(photo.caption || 'Фото')} · <a class="source-link" href="${escapeText(photo.page)}" target="_blank" rel="noopener noreferrer">${escapeText(credit)}</a>${license}</figcaption></figure>`;
 }
@@ -354,7 +355,7 @@ function openDetails(place) {
   const photo = photoFor(place);
   const thumbnail = photo ? placePhotoMarkup(photo) : '';
   const mapsQuery = encodeURIComponent([place.name, place.address].filter(Boolean).join(', '));
-  const mapsLink = pin ? '' : '<p><a class="source-link" href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeText(mapsQuery) + '" target="_blank" rel="noopener noreferrer">Открыть в Google Картах</a></p>';
+  const mapsLink = pin ? '' : '<p><a class="source-link" href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeText(mapsQuery) + '" target="_blank" rel="noopener noreferrer">Открыть в Картах Google</a></p>';
   const pinActions = pin ? '<div class="detail-actions pin-actions"><button type="button" class="secondary" id="edit-pin">Переименовать</button><button type="button" class="secondary" id="delete-pin">Удалить метку</button></div>' : '';
   const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + place.observation_count);
   const source = place.source_url ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
@@ -1057,7 +1058,7 @@ el('address-form').addEventListener('submit', async event => {
   const timeout = setTimeout(() => controller.abort(), 9000);
   const parameters = new URLSearchParams({
     q:query, bbox:[area.west,area.south,area.east,area.north].join(','),
-    lat:String(center[0]), lon:String(center[1]), limit:'8',
+    lat:String(center[0]), lon:String(center[1]), limit:'8', lang:'default',
     layer:'street'
   });
   parameters.append('layer','house');
@@ -1090,10 +1091,13 @@ el('address-form').addEventListener('submit', async event => {
       if (!inArea([lat,lng])) continue;
       const properties = feature.properties;
       if (properties.city && !['Краснодар','Krasnodar'].includes(properties.city)) continue;
-      const street = properties.street || properties.name;
+      const street = [properties.street, properties.name].find(value => /[а-яё]/i.test(value || ''));
       if (!street) continue;
+      const stop = ['tram_stop','bus_stop'].includes(properties.osm_value) && /[а-яё]/i.test(properties.name || '')
+        ? 'Остановка «' + properties.name + '»' : '';
       const address = [street,properties.housenumber].filter(Boolean).join(', ');
-      const parts = [address,properties.city,properties.locality || properties.district].filter(Boolean);
+      const district = [properties.locality, properties.district].find(value => /[а-яё]/i.test(value || ''));
+      const parts = [stop,address,catalogFallback ? '' : 'Краснодар',district].filter(Boolean);
       const name = [...new Set(parts)].join(' · ');
       if (labels.has(name)) continue;
       labels.add(name);

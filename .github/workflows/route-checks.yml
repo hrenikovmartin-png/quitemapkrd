@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   routes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,8 +15,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.mjs
       - run: pip install playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium
       - name: Check map, address selection and saved pins
         run: |
           python -m http.server 8394 --directory dist &
-          python tests/browser-smoke.py
+          CHROMIUM_PATH="$(command -v google-chrome)" python tests/browser-smoke.py

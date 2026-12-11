@@ -357,8 +357,8 @@ function openDetails(place) {
   const mapsQuery = encodeURIComponent([place.name, place.address].filter(Boolean).join(', '));
   const mapsLink = pin ? '' : '<p><a class="source-link" href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeText(mapsQuery) + '" target="_blank" rel="noopener noreferrer">Открыть в Картах Google</a></p>';
   const pinActions = pin ? '<div class="detail-actions pin-actions"><button type="button" class="secondary" id="edit-pin">Переименовать</button><button type="button" class="secondary" id="delete-pin">Удалить метку</button></div>' : '';
-  const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + place.observation_count);
-  const source = place.source_url ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
+  const rating = score === null ? 'Тишина пока не проверена' : '<span class="score">' + icon('star') + ' ' + scoreText(score) + ' / 5</span> · ' + (place.created ? 'Ваша оценка' : 'Проверенных наблюдений: ' + escapeText(place.observation_count));
+  const source = /^https:\/\/(?:www\.)?openstreetmap\.org\//i.test(place.source_url) ? '<p><a class="source-link" href="' + escapeText(place.source_url) + '" target="_blank" rel="noopener noreferrer">Источник · OpenStreetMap</a></p>' : '';
   el('details-body').innerHTML = `${thumbnail}<div class="details-content"><div class="dialog-head"><h2>${escapeText(place.name)}</h2><button class="close" type="button" aria-label="Закрыть" data-close>${icon('x')}</button></div><p>${escapeText(place.address)}</p>${pin ? '' : '<p>' + rating + ' · ' + categories[place.category].name + '</p>'}<p>${escapeText(place.description)}</p>${source}${!pin && !photo ? '<p>Фото места пока нет.</p>' : ''}${mapsLink}<div class="detail-actions"><button class="primary" type="button" id="detail-route">${icon('map')} Построить маршрут</button><button type="button" class="secondary" id="detail-favorite" aria-pressed="${favorites.includes(place.id)}">${icon('heart')} ${favoriteLabel(place)}</button></div>${pinActions}</div>`;
   if (photo) setPlacePhoto(el('details-body'), photo, 'Фото места: ' + place.name, event => {
     event.currentTarget.closest('figure')?.remove();
@@ -1553,6 +1553,7 @@ function currentRouteLink() {
   return makeRouteLink(location.href,[start,...routeWaypoints,routeDestination],shareMode,showingDemo);
 }
 el('route-share').onclick = async () => {
+  if (!showingDemo && !window.confirm('Получатель ссылки увидит координаты и названия старта, остановок и финиша. Поделиться?')) return;
   const link = currentRouteLink();
   try {
     if (navigator.share) await navigator.share({title:'Пеший маршрут QuietMap',url:link});

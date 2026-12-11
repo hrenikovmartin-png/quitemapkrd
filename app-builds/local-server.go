@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const localAddress = "127.0.0.1:47841"
+const localAddress = "127.0.0.1:47842"
 const localURL = "http://" + localAddress + "/"
 const healthPath = "_quietmap_ready"
 
@@ -32,7 +32,7 @@ func startQuietMap() (<-chan error, error) {
 		}
 		defer response.Body.Close()
 		body, readErr := io.ReadAll(io.LimitReader(response.Body, 64))
-		if readErr != nil || response.StatusCode != 200 || string(body) != "QuietMap Desktop 0.2" {
+		if readErr != nil || response.StatusCode != 200 || string(body) != "QuietMap Desktop 0.3" {
 			return nil, errors.New("port is occupied")
 		}
 		return nil, nil
@@ -44,7 +44,7 @@ func startQuietMap() (<-chan error, error) {
 			return
 		}
 		if r.URL.Path == "/"+healthPath {
-			io.WriteString(w, "QuietMap Desktop 0.2")
+			io.WriteString(w, "QuietMap Desktop 0.3")
 			return
 		}
 		w.Header().Set("Cache-Control", "no-cache")

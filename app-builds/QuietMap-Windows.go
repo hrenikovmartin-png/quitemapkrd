@@ -11,7 +11,7 @@ import (
 func main() {
 	server, err := startQuietMap()
 	if err != nil {
-		showError("Не удалось запустить QuietMap. Проверьте, свободен ли локальный порт 47841.")
+		showError("Не удалось запустить QuietMap. Проверьте, свободен ли локальный порт 47842.")
 		return
 	}
 	if !openQuietMap(localURL) {

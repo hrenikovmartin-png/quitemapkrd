@@ -8,15 +8,16 @@
 <title>QuietMap — Найди своё тихое место</title>
 <link rel="stylesheet" href="assets/leaflet.css">
 <link rel="stylesheet" href="style.css?v=place-focus">
-<link rel="stylesheet" href="themes.css?v=mobile-touch">
+<link rel="stylesheet" href="themes.css?v=button-guide">
 <script defer src="assets/leaflet.js"></script>
-<script type="module" src="app.js?v=mobile-touch"></script>
+<script type="module" src="app.js?v=button-guide"></script>
+<script type="module" src="guide.mjs"></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./" aria-label="QuietMap, главная"><span class="logo" data-icon="waves"></span>quiet<span>map</span><i></i></a>
   <nav aria-label="Разделы"><button id="explore" class="nav active" aria-label="Карта" title="Карта"><span data-icon="map"></span><span class="nav-label">Карта</span></button><button id="saved" class="nav" aria-label="Избранное" title="Избранное"><span data-icon="heart"></span><span class="nav-label">Избранное</span> <span id="saved-count" hidden></span></button></nav>
-  <div class="top-actions">
+  <details class="more-menu"><summary id="more-toggle">Ещё</summary><div class="top-actions">
     <button id="open-help" class="secondary" type="button" aria-label="Помощь" title="Помощь" aria-haspopup="dialog"><span data-icon="help"></span><span class="help-label">Помощь</span></button>
     <label class="theme-control"><span data-icon="layers"></span><span>Вид карты</span>
       <select id="theme-select" aria-label="Вид карты">
@@ -42,7 +43,7 @@
       </select>
     </label>
     <button id="add" class="primary" aria-label="Добавить место" title="Добавить место"><span data-icon="plus"></span><span class="add-label">Добавить место</span></button>
-  </div>
+  </div></details>
 </header>
 <main>
 <section class="sidebar" aria-label="Места">
@@ -50,9 +51,9 @@
     <div class="locale"><span data-icon="pin"></span> КРАСНОДАР <span class="locale-line"></span></div>
     <h1>Найди своё<br><em>тихое место.</em></h1>
     <p>Парки, читальные залы и укромные уголки города, где можно выдохнуть.</p>
-    <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Поиск по названию или адресу" aria-label="Поиск по названию или адресу"></label>
-    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Пеший маршрут</button>
-    <div id="categories" class="categories" aria-label="Категории"></div>
+    <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Место или адрес" aria-label="Место или адрес"></label>
+    <button id="open-route" class="secondary address-route" type="button"><span data-icon="map"></span> Построить маршрут</button>
+    <details class="filter-options"><summary>Категории мест</summary><div id="categories" class="categories" aria-label="Категории"></div></details>
   </div>
   <div class="listhead"><div><h2 id="list-title">Места на карте</h2><span id="count"></span></div><label class="sort"><span data-icon="sort"></span><select id="sort" aria-label="Сортировка"><option value="popular">Рекомендуемые</option><option value="quiet">Самые тихие</option><option value="new">Новые</option></select></label></div>
   <div id="places" class="places"></div>
@@ -85,7 +86,7 @@
       <summary id="route-edit" hidden>Изменить точки и остановки</summary>
       <div class="route-point">
         <p id="route-start"><b>Откуда</b><span id="route-start-name">Выберите старт</span></p>
-        <div class="route-actions"><button id="route-pick" class="secondary" type="button" aria-pressed="false">Старт на карте</button><button id="route-location" class="secondary" type="button">От меня</button></div>
+        <div class="route-actions"><button id="route-pick" class="secondary" type="button" aria-pressed="false">Старт на карте</button><button id="route-location" class="secondary" type="button">Моё местоположение</button></div>
       </div>
       <div class="route-point">
         <p id="route-destination"><b>Куда</b><span id="route-destination-name">Выберите назначение</span></p>
@@ -100,7 +101,7 @@
         </div>
       </div>
       <details id="route-via" class="route-via" hidden>
-        <summary>Остановки</summary>
+        <summary>Добавить остановку</summary>
         <ol id="route-stops" aria-label="Промежуточные остановки"></ol>
         <label for="waypoint-select">Через метку</label>
         <select id="waypoint-select"><option value="">Выбрать метку</option></select>
@@ -119,16 +120,21 @@
       <h2 id="help-title">Как пользоваться QuietMap</h2>
       <button class="close" type="button" aria-label="Закрыть инструкцию" data-close autofocus><span data-icon="x"></span></button>
     </div>
-    <ol class="help-start">
-      <li>Откройте <b>«Пеший маршрут»</b> под поиском мест.</li>
-      <li>В разделе <b>«Откуда»</b> выберите старт на карте или нажмите <b>«От меня»</b>. В разделе <b>«Куда»</b> выберите финиш на карте или найдите адрес.</li>
+    <section class="button-guide" aria-label="Обзор кнопок">
+      <select id="guide-select" aria-label="Выбрать кнопку для пояснения"></select>
+      <div aria-live="polite"><strong id="guide-example"></strong><p id="guide-text"></p></div>
+      <div><button id="guide-prev" class="secondary">Назад</button> <button id="guide-next" class="primary">Далее</button></div>
+    </section>
+    <details><summary>Как построить маршрут</summary><ol class="help-start">
+      <li>Откройте <b>«Построить маршрут»</b> под поиском мест.</li>
+      <li>В разделе <b>«Откуда»</b> выберите старт на карте или нажмите <b>«Моё местоположение»</b>. В разделе <b>«Куда»</b> выберите финиш на карте или найдите адрес.</li>
       <li>Нажмите <b>«Построить маршрут»</b>. Откройте <b>«Как идти»</b>, чтобы увидеть шаги и подсветить нужный участок.</li>
-    </ol>
+    </ol></details>
     <details>
       <summary>Кнопки маршрута</summary>
       <dl>
         <dt>Старт на карте / Финиш на карте</dt><dd>После нажатия выберите точку на карте. «Отменить выбор» выходит из этого режима.</dd>
-        <dt>От меня</dt><dd>Задаёт старт по вашему местоположению. Браузер попросит разрешение.</dd>
+        <dt>Моё местоположение</dt><dd>Задаёт старт по вашему местоположению. Браузер попросит разрешение.</dd>
         <dt>Найти адрес → Найти</dt><dd>Введите улицу и номер дома, затем нажмите на нужный адрес в результатах.</dd>
         <dt>Остановки / Через метку</dt><dd>Добавляет сохранённую метку в путь. Крестик рядом с остановкой убирает её.</dd>
         <dt>Тише / Быстрее</dt><dd>Переключает варианты, когда найден подходящий обход. «Тише» означает меньше пути рядом с крупными дорогами по оценке карты.</dd>
@@ -159,7 +165,7 @@
       </dl>
     </details>
     <details>
-      <summary>Кнопки вверху сайта</summary>
+      <summary>Меню «Ещё»</summary>
       <dl>
         <dt><span data-icon="layers"></span> Тема</dt><dd>Меняет оформление карты и сайта.</dd>
         <dt><span data-icon="plus"></span> Добавить место</dt><dd>Открывает форму с названием, адресом и оценкой. «Выбрать точку на карте» подставляет координаты, «Сохранить место» добавляет запись в этом браузере.</dd>
